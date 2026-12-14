@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import ClassVar, Generic
+from typing import ClassVar, Generic, cast
 
 import rich_click as click
 from rich.console import Console
@@ -27,7 +27,7 @@ class BaseApplication(Generic[ApplicationType]):  # noqa: UP046
     def current(cls) -> ApplicationType:
         if cls._instance is None:
             raise RuntimeError("No application instance exists yet.")
-        return cls._instance  # ty:ignore[invalid-return-type]
+        return cast(ApplicationType, cls._instance)
 
     @classmethod
     def reset(cls) -> None:
