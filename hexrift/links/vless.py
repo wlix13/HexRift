@@ -86,19 +86,11 @@ class VlessLinkSpec(LinkSpec[VlessLinkContext]):
             "tag": ctx.tag,
             "protocol": XrayProtocol.VLESS,
             "settings": {
-                "vnext": [
-                    {
-                        "address": ctx.address,
-                        "port": 443,
-                        "users": [
-                            {
-                                "id": ctx.user_id,
-                                "encryption": ctx.encryption,
-                                "flow": ctx.flow,
-                            }
-                        ],
-                    }
-                ],
+                "address": ctx.address,
+                "port": 443,
+                "id": ctx.user_id,
+                "encryption": ctx.encryption,
+                "flow": ctx.flow,
             },
             "streamSettings": stream,
         }
