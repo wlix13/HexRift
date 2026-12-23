@@ -115,10 +115,10 @@ class TestKeysEnabledGate:
         app.render.build("hubN1", out_dir, keys_dir, xray=True, haproxy=False)
         hub = json.loads((out_dir / "hubN1" / "config.json").read_bytes())
         outbound = next(o for o in hub["outbounds"] if o["tag"] == "exitN1")
-        user = outbound["settings"]["vnext"][0]["users"][0]
+        settings = outbound["settings"]
 
-        assert user["encryption"] == "none"
-        assert user["flow"] == "xtls-rprx-vision-udp443"
+        assert settings["encryption"] == "none"
+        assert settings["flow"] == "xtls-rprx-vision-udp443"
 
     def test_hub_renders_no_encryption_from_an_mlkem_file(self, tmp_path: Path):
         keys_dir = tmp_path / "keys"

@@ -98,30 +98,29 @@ def test_tcp_region_renders_raw_tcp_and_needs_no_xhttp_path(exit_xhttp):
 
 
 def test_tcp_region_outbound_carries_the_vision_flow():
-    vnext = _render(_region(ExitTransport.TCP))["settings"]["vnext"][0]
+    settings = _render(_region(ExitTransport.TCP))["settings"]
 
-    assert vnext["address"] == "exitN1.ap.t.ns"
-    assert vnext["users"] == [
-        {
-            "id": _IDENTITY,
-            "encryption": _KEYS.encryption,
-            "flow": "xtls-rprx-vision-udp443",
-        }
-    ]
+    assert settings == {
+        "address": "exitN1.ap.t.ns",
+        "port": 443,
+        "id": _IDENTITY,
+        "encryption": _KEYS.encryption,
+        "flow": "xtls-rprx-vision-udp443",
+    }
 
 
 def test_tcp_region_carries_the_vision_flow_without_vless_encryption():
     env = _env(_region(ExitTransport.TCP))
     env = replace(env, exit_keys=_KEYS.model_copy(update={"decryption": "none", "encryption": "none"}))
-    vnext = render_link(build_link(env, _IDENTITY, ""), ipv6=False)["settings"]["vnext"][0]
+    settings = render_link(build_link(env, _IDENTITY, ""), ipv6=False)["settings"]
 
-    assert vnext["users"] == [
-        {
-            "id": _IDENTITY,
-            "encryption": "none",
-            "flow": "xtls-rprx-vision-udp443",
-        }
-    ]
+    assert settings == {
+        "address": "exitN1.ap.t.ns",
+        "port": 443,
+        "id": _IDENTITY,
+        "encryption": "none",
+        "flow": "xtls-rprx-vision-udp443",
+    }
 
 
 @pytest.mark.parametrize(
