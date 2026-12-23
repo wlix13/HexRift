@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.6](https://github.com/wlix13/HexRift/compare/v0.13.5...v0.13.6) (2026-12-23)
+
+
+### Bug Fixes
+
+* **links:** use flat settings for VLESS outbounds ([ea494eb](https://github.com/wlix13/HexRift/commit/ea494eb360da113909c86ab5e3e561acecdc61de))
+
 ## [0.13.5](https://github.com/wlix13/HexRift/compare/v0.13.4...v0.13.5) (2026-11-21)
 
 
