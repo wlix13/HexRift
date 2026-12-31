@@ -19,7 +19,6 @@ from hexrift.inbounds.context import ExitContext, HubContext
 from hexrift.inbounds.registry import specs_for
 from hexrift.links.registry import render_link
 from hexrift.shared.xray_defaults import (
-    make_dial_sockopt,
     make_dns,
     make_dns_direct_rule,
     make_log,
@@ -73,6 +72,24 @@ def _warp_outbound() -> dict:
     }
 
 
+def _standard_outbounds(ipv6: bool) -> list[dict]:
+    return [
+        {
+            "tag": SpecialDestination.DIRECT,
+            "protocol": XrayProtocol.FREEDOM,
+            "streamSettings": {
+                "sockopt": make_sockopt(ipv6),
+            },
+        },
+        {
+            "tag": SpecialDestination.BLOCKED,
+            "protocol": XrayProtocol.BLACKHOLE,
+            "settings": {},
+        },
+        _warp_outbound(),
+    ]
+
+
 def _build_inbounds(role: RegionType, slots: dict[AccessType, InboundContext], shared: SharedContext) -> list[dict]:
     inbounds: list[dict] = []
     for spec in specs_for(role):
@@ -107,22 +124,7 @@ def build_exit_config(ctx: ExitContext) -> dict:
             }
         )
 
-    outbounds: list[dict] = []
-    outbounds.extend(
-        [
-            {
-                "tag": SpecialDestination.DIRECT,
-                "protocol": XrayProtocol.FREEDOM,
-                "streamSettings": {"sockopt": make_dial_sockopt(shared.ipv6)},
-            },
-            {
-                "tag": SpecialDestination.BLOCKED,
-                "protocol": XrayProtocol.BLACKHOLE,
-                "settings": {},
-            },
-            _warp_outbound(),
-        ]
-    )
+    outbounds: list[dict] = _standard_outbounds(shared.ipv6)
 
     config: dict = {
         "log": make_log(shared.observability.logging),
@@ -147,22 +149,7 @@ def build_hub_config(ctx: HubContext) -> dict:
     inbounds.extend(ctx.forward_inbounds)
 
     outbounds: list[dict] = [render_link(ob, shared.ipv6) for ob in ctx.outbounds + ctx.warp_outbounds]
-
-    outbounds.extend(
-        [
-            {
-                "tag": SpecialDestination.DIRECT,
-                "protocol": XrayProtocol.FREEDOM,
-                "settings": {},
-            },
-            {
-                "tag": SpecialDestination.BLOCKED,
-                "protocol": XrayProtocol.BLACKHOLE,
-                "settings": {},
-            },
-            _warp_outbound(),
-        ]
-    )
+    outbounds.extend(_standard_outbounds(shared.ipv6))
 
     config: dict = {
         "log": make_log(shared.observability.logging),

@@ -54,7 +54,7 @@
         },
         "sockopt": {
           "tproxy": "off",
-          "domainStrategy": "UseIPv4v6",
+          "domainStrategy": "UseIP",
           "happyEyeballs": {
             "tryDelayMs": 150,
             "maxConcurrentTry": 2,
@@ -114,7 +114,7 @@
         },
         "sockopt": {
           "tproxy": "off",
-          "domainStrategy": "UseIPv4v6",
+          "domainStrategy": "UseIP",
           "happyEyeballs": {
             "tryDelayMs": 150,
             "maxConcurrentTry": 2,
