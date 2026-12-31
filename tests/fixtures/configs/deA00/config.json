@@ -70,7 +70,7 @@
         },
         "sockopt": {
           "tproxy": "off",
-          "domainStrategy": "UseIPv6v4",
+          "domainStrategy": "UseIP",
           "happyEyeballs": {
             "tryDelayMs": 150,
             "maxConcurrentTry": 2,
@@ -175,7 +175,17 @@
       "protocol": "freedom",
       "streamSettings": {
         "sockopt": {
-          "domainStrategy": "UseIPv6v4"
+          "tproxy": "off",
+          "domainStrategy": "UseIP",
+          "happyEyeballs": {
+            "tryDelayMs": 150,
+            "maxConcurrentTry": 2,
+            "prioritizeIPv6": true
+          },
+          "tcpKeepAliveInterval": 45,
+          "tcpKeepAliveIdle": 45,
+          "tcpWindowClamp": 0,
+          "tcpcongestion": "bbr"
         }
       }
     },
@@ -190,7 +200,7 @@
       "streamSettings": {
         "sockopt": {
           "tproxy": "off",
-          "domainStrategy": "UseIPv6v4",
+          "domainStrategy": "UseIP",
           "happyEyeballs": {
             "tryDelayMs": 150,
             "maxConcurrentTry": 2,

@@ -55,18 +55,11 @@ MKCP_SETTINGS_XDNS: dict = {
 }
 
 
-SOCKOPT_DOMAIN_STRATEGY: dict[bool | None, str] = {
-    True: "UseIPv6v4",
-    False: "UseIPv4",
-    None: "UseIPv4v6",
-}
-"""Address family preference of a dialing machine; `None` when it is unknown."""
-
-
 def make_sockopt(ipv6: bool | None) -> dict:
+    # UseIP fetches A and AAAA for happyEyeballs TCP racing, hostname UDP picks randomly across both
     return {
         "tproxy": "off",
-        "domainStrategy": SOCKOPT_DOMAIN_STRATEGY[ipv6],
+        "domainStrategy": "UseIPv4" if ipv6 is False else "UseIP",
         "happyEyeballs": {
             "tryDelayMs": 150,
             "maxConcurrentTry": 2,
@@ -79,10 +72,10 @@ def make_sockopt(ipv6: bool | None) -> dict:
     }
 
 
-def make_dial_sockopt(ipv6: bool | None) -> dict:
-    """Outbound sockopt carrying only the address family of the dialing machine."""
+def make_udp_sockopt(ipv6: bool) -> dict:
+    """Outbound sockopt for UDP dial, where Xray skips happyEyeballs."""
 
-    return {"domainStrategy": SOCKOPT_DOMAIN_STRATEGY[ipv6]}
+    return {"domainStrategy": "UseIPv6v4" if ipv6 else "UseIPv4"}
 
 
 def make_inbound_sockopt(ipv6: bool, trusted_headers: list[str]) -> dict:

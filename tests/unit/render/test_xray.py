@@ -1,7 +1,10 @@
+import pytest
+
 from hexrift.components.render.xray import build_exit_config, build_hub_config
 from hexrift.components.schema.models.observability import LoggingConfig, MetricsConfig, ObservabilityConfig
 from hexrift.constants import HysteriaCongestion, LogLevel, Socket
 from hexrift.shared.hysteria import HYSTERIA_TRUNK_DIALER_QUIC
+from hexrift.shared.xray_defaults import make_sockopt
 from tests.unit.render.helpers import (
     default_slots,
     make_hysteria,
@@ -63,17 +66,16 @@ class TestExitIpv6Egress:
     def _direct(config: dict) -> dict:
         return next(ob for ob in config["outbounds"] if ob["tag"] == "direct")
 
-    def test_exit_direct_prefers_ipv6_on_dualstack(self):
-        config = build_exit_config(_exit_ctx(shared=make_shared(ipv6=True)))
-        assert self._direct(config)["streamSettings"]["sockopt"]["domainStrategy"] == "UseIPv6v4"
-
-    def test_exit_direct_forces_ipv4_when_no_ipv6(self):
-        config = build_exit_config(_exit_ctx(shared=make_shared(ipv6=False)))
-        assert self._direct(config)["streamSettings"]["sockopt"]["domainStrategy"] == "UseIPv4"
-
-    def test_exit_direct_keeps_settings_free_of_deprecated_strategy(self):
-        config = build_exit_config(_exit_ctx())
-        assert "settings" not in self._direct(config)
+    @pytest.mark.parametrize("ipv6", [True, False])
+    def test_exit_and_hub_direct_use_sockopt(self, ipv6: bool):
+        shared = make_shared(ipv6=ipv6)
+        expected = {
+            "tag": "direct",
+            "protocol": "freedom",
+            "streamSettings": {"sockopt": make_sockopt(ipv6)},
+        }
+        assert self._direct(build_exit_config(_exit_ctx(shared=shared))) == expected
+        assert self._direct(build_hub_config(_hub_ctx(shared=shared))) == expected
 
     def test_exit_inbound_route_only_false_overrides_dest(self):
         # routeOnly:false lets exit re-resolve sniffed domain to pick IPv6
@@ -96,16 +98,18 @@ class TestWarpIpv6Egress:
     def test_exit_warp_stays_dualstack_without_host_ipv6(self):
         config = build_exit_config(_exit_ctx(shared=make_shared(ipv6=False)))
         warp = self._warp(config)
-        assert warp["streamSettings"]["sockopt"]["domainStrategy"] == "UseIPv6v4"
-        assert warp["streamSettings"]["sockopt"]["happyEyeballs"]["prioritizeIPv6"] is True
-        assert warp["streamSettings"]["sockopt"]["interface"] == "warp"
+        assert warp["streamSettings"]["sockopt"] == {
+            **make_sockopt(True),
+            "interface": "warp",
+        }
 
     def test_hub_warp_stays_dualstack_without_host_ipv6(self):
         config = build_hub_config(_hub_ctx(shared=make_shared(ipv6=False)))
         warp = self._warp(config)
-        assert warp["streamSettings"]["sockopt"]["domainStrategy"] == "UseIPv6v4"
-        assert warp["streamSettings"]["sockopt"]["happyEyeballs"]["prioritizeIPv6"] is True
-        assert warp["streamSettings"]["sockopt"]["interface"] == "warp"
+        assert warp["streamSettings"]["sockopt"] == {
+            **make_sockopt(True),
+            "interface": "warp",
+        }
 
 
 class TestXdnsWireguardInbounds:

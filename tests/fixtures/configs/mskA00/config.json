@@ -107,7 +107,7 @@
         },
         "sockopt": {
           "tproxy": "off",
-          "domainStrategy": "UseIPv6v4",
+          "domainStrategy": "UseIP",
           "happyEyeballs": {
             "tryDelayMs": 150,
             "maxConcurrentTry": 2,
@@ -176,7 +176,7 @@
         },
         "sockopt": {
           "tproxy": "off",
-          "domainStrategy": "UseIPv6v4",
+          "domainStrategy": "UseIP",
           "happyEyeballs": {
             "tryDelayMs": 150,
             "maxConcurrentTry": 2,
@@ -267,7 +267,7 @@
         },
         "sockopt": {
           "tproxy": "off",
-          "domainStrategy": "UseIPv6v4",
+          "domainStrategy": "UseIP",
           "happyEyeballs": {
             "tryDelayMs": 150,
             "maxConcurrentTry": 2,
@@ -412,7 +412,7 @@
       "streamSettings": {
         "sockopt": {
           "tproxy": "off",
-          "domainStrategy": "UseIPv6v4",
+          "domainStrategy": "UseIP",
           "happyEyeballs": {
             "tryDelayMs": 150,
             "maxConcurrentTry": 2,
@@ -442,7 +442,7 @@
       "streamSettings": {
         "sockopt": {
           "tproxy": "off",
-          "domainStrategy": "UseIPv6v4",
+          "domainStrategy": "UseIP",
           "happyEyeballs": {
             "tryDelayMs": 150,
             "maxConcurrentTry": 2,
@@ -502,7 +502,7 @@
         },
         "sockopt": {
           "tproxy": "off",
-          "domainStrategy": "UseIPv6v4",
+          "domainStrategy": "UseIP",
           "happyEyeballs": {
             "tryDelayMs": 150,
             "maxConcurrentTry": 2,
@@ -563,7 +563,21 @@
     {
       "tag": "direct",
       "protocol": "freedom",
-      "settings": {}
+      "streamSettings": {
+        "sockopt": {
+          "tproxy": "off",
+          "domainStrategy": "UseIP",
+          "happyEyeballs": {
+            "tryDelayMs": 150,
+            "maxConcurrentTry": 2,
+            "prioritizeIPv6": true
+          },
+          "tcpKeepAliveInterval": 45,
+          "tcpKeepAliveIdle": 45,
+          "tcpWindowClamp": 0,
+          "tcpcongestion": "bbr"
+        }
+      }
     },
     {
       "tag": "blocked",
@@ -576,7 +590,7 @@
       "streamSettings": {
         "sockopt": {
           "tproxy": "off",
-          "domainStrategy": "UseIPv6v4",
+          "domainStrategy": "UseIP",
           "happyEyeballs": {
             "tryDelayMs": 150,
             "maxConcurrentTry": 2,
