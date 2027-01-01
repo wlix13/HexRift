@@ -39,6 +39,10 @@ hexrift --yaml conglomerate.yaml share alice --cdn
 
     Full annotated YAML reference — every field, type, default, and validation rule.
 
+- :material-check-decagram: **[Compatibility](compatibility.md)**
+
+    Supported Xray-core version ranges per HexRift release and schema feature floor.
+
 - :material-cog: **[Architecture](architecture.md)**
 
     Component/Controller internals, deterministic derivation formulas, key storage format, and developer guide.

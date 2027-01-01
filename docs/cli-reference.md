@@ -12,7 +12,7 @@ hexrift --yaml conglomerate.yaml <command> [options]
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--yaml PATH` | `conglomerate.yaml` | Path to topology YAML |
-| `-V, --version` | — | Show version and exit |
+| `-V, --version` | - | Show HexRift version and supported Xray-core range, then exit |
 
 ---
 

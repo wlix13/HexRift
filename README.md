@@ -22,6 +22,8 @@ uv tool install hexrift
 
 Pin a release with `uv tool install "hexrift==<version>"`. To run from a checkout instead, use `uv sync` and then `uv run hexrift`.
 
+For supported Xray-core versions per HexRift release, see [Compatibility](docs/compatibility.md) or run `hexrift --version`.
+
 ## Usage
 
 Every command reads `conglomerate.yaml` from the current directory by default. Point `--yaml` at another file:

@@ -15,6 +15,7 @@ from hexrift.components.schema.component import SchemaComponent
 from hexrift.components.schema.controller import SchemaController
 from hexrift.components.topology.component import TopologyComponent
 from hexrift.components.topology.controller import TopologyController
+from hexrift.constants import XRAY_MIN_VERSION, XRAY_TESTED_VERSION
 from hexrift.core.application import BaseApplication
 
 
@@ -68,7 +69,12 @@ class HexRiftApp(BaseApplication["HexRiftApp"]):
 
 
 @click.group()
-@click.version_option(__version__, "-V", "--version")
+@click.version_option(
+    __version__,
+    "-V",
+    "--version",
+    message=f"%(prog)s %(version)s (xray-core server >={XRAY_MIN_VERSION}, tested {XRAY_TESTED_VERSION})",
+)
 @click.option(
     "--yaml",
     "yaml_path",

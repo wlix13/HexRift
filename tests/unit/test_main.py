@@ -1,6 +1,9 @@
 import pytest
+from click.testing import CliRunner
 
-from hexrift import __main__
+from hexrift import __main__, __version__
+from hexrift.app import cli
+from hexrift.constants import XRAY_MIN_VERSION, XRAY_TESTED_VERSION
 from hexrift.errors import DeriveError, Error, TopologyError
 
 
@@ -63,3 +66,11 @@ def test_clean_run_does_not_exit(monkeypatch):
     monkeypatch.setattr(__main__, "cli", lambda: None)
     # Should return normally without raising SystemExit.
     __main__.main()
+
+
+def test_version_option_reports_xray_compatibility():
+    result = CliRunner().invoke(cli, ["--version"], prog_name="hexrift")
+    assert result.exit_code == 0
+    assert result.output.strip() == (
+        f"hexrift {__version__} (xray-core server >={XRAY_MIN_VERSION}, tested {XRAY_TESTED_VERSION})"
+    )
