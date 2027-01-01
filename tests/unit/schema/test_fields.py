@@ -74,19 +74,20 @@ class TestBandwidth:
     @pytest.mark.parametrize(
         "value,bytes_per_sec",
         [
-            ("100 mbps", 13107200),  # binary megabits / 8
-            ("1gbps", 134217728),
-            ("512 kbps", 65536),
-            ("1000000", 125000),  # bare number is bits/s
-            ("1.5 gbps", 201326592),  # decimals, like Xray's ParseFloat
+            ("100 mbps", 12_500_000),  # decimal megabits / 8
+            ("1gbps", 125_000_000),
+            ("525 kbps", 65_625),
+            ("1000000", 125_000),  # bare number is bits/s
+            ("1.5 gbps", 187_500_000),  # decimals, like Xray's ParseFloat
         ],
     )
     def test_bytes_per_sec_matches_xray(self, value: str, bytes_per_sec: int):
         assert bandwidth_bytes_per_sec(value) == bytes_per_sec
 
-    def test_below_floor_rejected(self):
-        with pytest.raises(ValueError, match="512 kbps floor"):
-            validate_bandwidth("0.4 mbps")
+    @pytest.mark.parametrize("value", ["0.4 mbps", "512 kbps"])
+    def test_below_floor_rejected(self, value: str):
+        with pytest.raises(ValueError, match="65536 B/s floor"):
+            validate_bandwidth(value)
 
 
 class TestMasqueradeUrl:

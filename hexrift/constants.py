@@ -26,7 +26,7 @@ SHORT_ID_PATTERN = r"^[0-9a-fA-F]*$"
 """Reality shortId: hex digits only."""
 
 BANDWIDTH_PATTERN = r"(?i)^(\d+(?:\.\d+)?)\s*(t|tb|tbps|g|gb|gbps|m|mb|mbps|k|kb|kbps|b|bps)?$"
-"""Xray bandwidth string: number + optional unit (bits/s; binary multipliers)."""
+"""Xray bandwidth string: number + optional unit (bits/s, decimal multipliers)."""
 
 MASQUERADE_URL_PATTERN = r"^https?://\S+$"
 """Hysteria masquerade reverse-proxy target."""
@@ -283,7 +283,7 @@ HYSTERIA_DERIVED_KEY_TYPE = HysteriaKeyType.ED25519
 """Key type of the derived Hysteria certificate when `key_type` is unset."""
 
 HYSTERIA_MIN_BANDWIDTH_BPS = 65536
-"""Xray rejects brutal rates below this many bytes per second (512 kbps)."""
+"""Xray rejects brutal rates below this many bytes per second."""
 
 HYSTERIA_TRUNK_MAX_INCOMING_STREAMS = 16384
 """Concurrent QUIC streams an exit accepts per hub trunk."""
