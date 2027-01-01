@@ -20,7 +20,6 @@ from hexrift.components.schema.models.resolve import (
     resolve_node_metrics,
     resolve_node_proxy_inbound,
     resolve_node_wireguard,
-    resolve_node_wireguard_port,
     resolve_node_xdns,
     resolve_node_xhttp,
     resolve_region_tls,
@@ -57,7 +56,7 @@ def _hub_rendered_access(
         rendered.add(AccessType.CDN)
     if resolve_node_xdns(node, defaults) is not None:
         rendered.add(AccessType.XDNS)
-    if resolve_node_wireguard_port(node, defaults) is not None:
+    if resolve_node_wireguard(node, defaults) is not None:
         rendered.add(AccessType.WIREGUARD)
     if resolve_node_hysteria(node, region, defaults) is not None:
         rendered.add(AccessType.HYSTERIA)
@@ -121,9 +120,9 @@ def _node_reserved_ports(
         if xdns is not None and any(AccessType.XDNS in u.access for u in users):
             reserve(xdns.port, Transport.UDP, "the xdns inbound")
 
-        wireguard_port = resolve_node_wireguard_port(node, defaults)
-        if wireguard_port is not None and any(AccessType.WIREGUARD in u.access for u in users):
-            reserve(wireguard_port, Transport.UDP, "the wireguard inbound")
+        wireguard = resolve_node_wireguard(node, defaults)
+        if wireguard is not None and any(AccessType.WIREGUARD in u.access for u in users):
+            reserve(wireguard.port, Transport.UDP, "the wireguard inbound")
 
         if hysteria is not None and any(AccessType.HYSTERIA in u.access for u in users):
             reserve(hysteria.port, Transport.UDP, "the hysteria inbound")

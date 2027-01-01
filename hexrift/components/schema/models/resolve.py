@@ -22,7 +22,6 @@ if TYPE_CHECKING:
         HubNode,
         HysteriaOverride,
         Node,
-        NodeWireguardOverride,
         Region,
         XdnsConfig,
     )
@@ -42,41 +41,20 @@ def resolve_node_xdns(node: HubNode, defaults: DefaultsConfig) -> XdnsConfig | N
     return node.xdns if node.xdns is not None else defaults.hub.xdns
 
 
-def resolve_node_wireguard_port(node: HubNode, defaults: DefaultsConfig) -> int | None:
-    """Wireguard port a hub node listens on, or None when wireguard is off for it."""
-
-    override: NodeWireguardOverride | None = node.wireguard
-    base: WireguardConfig | None = defaults.hub.wireguard
-    if override is None:
-        return base.port if base is not None else None
-    if override.enabled is False:
-        return None
-    return override.port or (base.port if base is not None else 443)
-
-
 def resolve_node_wireguard(node: HubNode, defaults: DefaultsConfig) -> WireguardConfig | None:
-    """Wireguard config for a hub node after the node > defaults.hub overlay."""
+    """Wireguard config for hub node after node > defaults.hub overlay."""
 
-    override: NodeWireguardOverride | None = node.wireguard
-    base: WireguardConfig | None = defaults.hub.wireguard
-
-    port = resolve_node_wireguard_port(node, defaults)
-    if port is None:
-        return None
+    override = node.wireguard
+    base = defaults.hub.wireguard
     if override is None:
         return base
-
-    subnet = override.subnet or (base.subnet if base else None)
-    if subnet is None:
-        raise DeriveError(f"Node {node.id!r}: wireguard.subnet must be set (no default configured)")
-
-    return WireguardConfig(
-        port=port,
-        mtu=override.mtu or (base.mtu if base else 1420),
-        subnet=subnet,
-        keepalive=override.keepalive if override.keepalive is not None else (base.keepalive if base else 0),
-        kernel_mode=override.kernel_mode if override.kernel_mode is not None else (base.kernel_mode if base else False),
-    )
+    if override.enabled is False:
+        return None
+    if base is None:
+        if override.subnet is None:
+            raise DeriveError(f"Node {node.id!r}: wireguard.subnet must be set (no default configured)")
+        base = WireguardConfig(subnet=override.subnet)
+    return overlay(base, override)
 
 
 def resolve_region_tls(region: HubRegion, defaults: DefaultsConfig) -> TlsConfig | None:
