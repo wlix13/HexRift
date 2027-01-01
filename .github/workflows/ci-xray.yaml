@@ -1,0 +1,132 @@
+name: 🔬 Xray config validation
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  resolve-versions:
+    name: 📋 Resolve Xray versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      versions: ${{ steps.versions.outputs.versions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: versions
+        name: Read XRAY_MIN_VERSION and XRAY_TESTED_VERSION
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json
+          from hexrift.constants import XRAY_MIN_VERSION, XRAY_TESTED_VERSION
+
+          versions = list(dict.fromkeys([XRAY_MIN_VERSION, XRAY_TESTED_VERSION]))
+          print(f"versions={json.dumps(versions)}")
+          EOF
+
+  xray-test:
+    name: 🔬 Xray v${{ matrix.xray-version }}
+    needs: resolve-versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        xray-version: ${{ fromJson(needs.resolve-versions.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - id: cache-xray
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/xray/v${{ matrix.xray-version }}
+          key: xray-linux-64-v${{ matrix.xray-version }}
+
+      - if: steps.cache-xray.outputs.cache-hit != 'true'
+        name: Download Xray v${{ matrix.xray-version }}
+        run: |
+          mkdir -p "$HOME/.cache/xray/v${{ matrix.xray-version }}"
+          curl -fsSL \
+            "https://github.com/XTLS/Xray-core/releases/download/v${{ matrix.xray-version }}/Xray-linux-64.zip" \
+            -o /tmp/xray.zip
+          unzip -o /tmp/xray.zip -d "$HOME/.cache/xray/v${{ matrix.xray-version }}"
+          chmod +x "$HOME/.cache/xray/v${{ matrix.xray-version }}/xray"
+          rm -f /tmp/xray.zip
+
+      - name: Validate configs with Xray v${{ matrix.xray-version }}
+        run: XRAY_BIN="$HOME/.cache/xray/v${{ matrix.xray-version }}/xray" uv run poe tests:xray
+
+  xray-latest:
+    name: 🔬 Xray latest (canary)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - id: latest
+        name: Resolve latest Xray-core tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
+            https://api.github.com/repos/XTLS/Xray-core/releases/latest \
+            | python3 -c "import json, sys; print(json.load(sys.stdin)['tag_name'])")
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Download Xray ${{ steps.latest.outputs.tag }}
+        run: |
+          mkdir -p /tmp/xray-latest
+          curl -fsSL \
+            "https://github.com/XTLS/Xray-core/releases/download/${{ steps.latest.outputs.tag }}/Xray-linux-64.zip" \
+            -o /tmp/xray.zip
+          unzip -o /tmp/xray.zip -d /tmp/xray-latest
+          chmod +x /tmp/xray-latest/xray
+          rm -f /tmp/xray.zip
+
+      - name: Validate configs with Xray ${{ steps.latest.outputs.tag }}
+        run: XRAY_BIN=/tmp/xray-latest/xray uv run poe tests:xray
+
+  xray-gate:
+    name: ✅ Xray validation passed
+    if: always()
+    needs: [resolve-versions, xray-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail if any Xray validation job did not pass
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "::error::one or more Xray validation jobs failed or were cancelled"
+          exit 1

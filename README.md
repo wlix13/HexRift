@@ -1,9 +1,11 @@
 # HexRift
 
 ![Python](https://img.shields.io/badge/python-3.13%2B-blue?logo=python&logoColor=white)
+[![Xray-core](https://img.shields.io/badge/xray--core-%3E%3D26.10.21%20%7C%20tested%2026.12.31-00b4d8)](https://wlix13.github.io/HexRift/compatibility/)
 [![PyPI](https://img.shields.io/pypi/v/hexrift?logo=pypi&logoColor=white)](https://pypi.org/project/hexrift/)
 ![Release](https://img.shields.io/github/v/release/wlix13/HexRift?logo=github)
 ![Build](https://img.shields.io/github/actions/workflow/status/wlix13/hexrift/ci-code-quality.yaml?label=build&logo=github)
+[![Xray config](https://img.shields.io/github/actions/workflow/status/wlix13/HexRift/ci-xray.yaml?branch=main&label=xray%20config&logo=github)](https://github.com/wlix13/HexRift/actions/workflows/ci-xray.yaml)
 [![Coverage](https://codecov.io/gh/wlix13/HexRift/graph/badge.svg)](https://codecov.io/gh/wlix13/HexRift)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![uv](https://img.shields.io/badge/package%20manager-uv-blueviolet?logo=astral)
@@ -21,6 +23,8 @@ uv tool install hexrift
 ```
 
 Pin a release with `uv tool install "hexrift==<version>"`. To run from a checkout instead, use `uv sync` and then `uv run hexrift`.
+
+For supported Xray-core versions per HexRift release, see [Compatibility](https://wlix13.github.io/HexRift/compatibility/) or run `hexrift --version`.
 
 ## Usage
 

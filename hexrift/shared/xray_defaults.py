@@ -3,7 +3,13 @@
 from __future__ import annotations
 
 from hexrift.components.schema.models.observability import LoggingConfig
-from hexrift.constants import DEFAULT_TRUSTED_HEADER, SpecialDestination
+from hexrift.constants import DEFAULT_TRUSTED_HEADER, XRAY_MIN_VERSION, SpecialDestination
+
+
+def make_version() -> dict:
+    """Xray root version block enforcing XRAY_MIN_VERSION."""
+
+    return {"min": XRAY_MIN_VERSION}
 
 
 def make_log(logging: LoggingConfig) -> dict:

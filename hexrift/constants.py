@@ -319,3 +319,9 @@ DEFAULT_TRUSTED_HEADER = "X-Real-IP"
 
 WIREGUARD_CLIENT_DNS = "1.1.1.1"
 """IPv4 DNS resolver placed in generated WireGuard client configs."""
+
+XRAY_MIN_VERSION = "26.10.21"
+"""Minimum Xray-core version accepting generated server configs (exit, hub, portal)."""
+
+XRAY_TESTED_VERSION = "26.12.31"
+"""Highest Xray-core version verified against generated server configs."""

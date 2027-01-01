@@ -23,6 +23,7 @@ from hexrift.shared.xray_defaults import (
     make_dns_direct_rule,
     make_log,
     make_sockopt,
+    make_version,
 )
 
 
@@ -127,6 +128,7 @@ def build_exit_config(ctx: ExitContext) -> dict:
     outbounds: list[dict] = _standard_outbounds(shared.ipv6)
 
     config: dict = {
+        "version": make_version(),
         "log": make_log(shared.observability.logging),
         "inbounds": inbounds,
         "outbounds": outbounds,
@@ -152,6 +154,7 @@ def build_hub_config(ctx: HubContext) -> dict:
     outbounds.extend(_standard_outbounds(shared.ipv6))
 
     config: dict = {
+        "version": make_version(),
         "log": make_log(shared.observability.logging),
         "inbounds": inbounds,
         "outbounds": outbounds,

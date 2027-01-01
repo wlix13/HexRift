@@ -4,6 +4,7 @@ from hexrift.components.keys.store import NodeKeys
 from hexrift.components.render.portal import build_portal_config, build_portal_rules
 from hexrift.components.schema.models.portals import Portal
 from hexrift.components.schema.models.root import ConglomerateConfig
+from hexrift.constants import XRAY_MIN_VERSION
 from hexrift.shared.xhttp import XHTTP_EXTRA, XMUX
 from hexrift.shared.xray_defaults import make_sockopt
 
@@ -235,6 +236,7 @@ class TestBuildPortalConfig:
             {"hubN1": KEYS},
             "chrome",
         )
+        assert config["version"] == {"min": XRAY_MIN_VERSION}
         assert [ob["tag"] for ob in config["outbounds"]] == ["portal-hubN1", "direct"]
         assert config["routing"]["rules"] == [
             {

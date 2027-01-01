@@ -1,4 +1,7 @@
 {
+  "version": {
+    "min": "26.10.21"
+  },
   "log": {
     "loglevel": "warning",
     "access": "none",
