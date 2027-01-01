@@ -1,10 +1,10 @@
+import pytest
+
 from hexrift.components.derive.topology import (
     build_balancers,
     build_burst_observatory_selectors,
     build_hub_routing_rules,
     publish_tag,
-    region_outbound_tag,
-    region_warp_outbound_tag,
     rendered_exit_regions,
     resolve_node_publishes,
 )
@@ -250,6 +250,15 @@ class TestBuildHubRoutingRules:
         assert node_rule is not None
         assert node_rule["domain"] == ["specific.com"]
 
+    def test_hub_route_to_backup_node_keeps_backup_prefix(self):
+        d = _minimal_cfg_dict()
+        d["regions"][0]["nodes"][0]["lb_role"] = "backup"
+        d["routing"]["hub_routes"] = [{"destination": "exitN1", "domains": ["specific.com"]}]
+        cfg = ConglomerateConfig.model_validate(d)
+        rules = _rules(cfg)
+        node_rule = next((r for r in rules if r.get("domain") == ["specific.com"]), None)
+        assert node_rule == {"domain": ["specific.com"], "outboundTag": "backup-exitN1"}
+
     def test_hub_route_to_warp_destination(self):
         d = _minimal_cfg_dict()
         d["routing"]["hub_routes"] = [{"destination": "warp", "domains": ["torrent.com"]}]
@@ -493,8 +502,6 @@ class TestBuildBalancers:
         )
         assert build_balancers([r]) == []
         assert build_burst_observatory_selectors([r]) == []
-        assert region_outbound_tag(r) == "n1"
-        assert region_warp_outbound_tag(r) == "warp-n1"
 
     def test_includes_warp_balancer(self):
         r = _make_region(
@@ -537,6 +544,20 @@ class TestBuildBalancers:
         result = build_balancers([r])
         assert result[0]["fallbackTag"] == "backup-n2"
 
+    def test_default_fallback_keeps_backup_prefix_when_all_nodes_are_backup(self):
+        nodes = [
+            ExitNode(id="n1", hostname="n1.test", lb_role=LbRole.BACKUP),
+            ExitNode(id="n2", hostname="n2.test", lb_role=LbRole.BACKUP),
+        ]
+        r = _make_region(
+            region_id="exit1",
+            lb_strategy="random",
+            nodes=nodes,
+            warp=WarpConfig(vless_route=65535),
+        )
+        result = build_balancers([r])
+        assert [b["fallbackTag"] for b in result] == ["backup-n1", "warp-backup-n1"]
+
     def test_least_load_strategy_includes_settings(self):
         r = _make_region(region_id="exit1", lb_strategy="leastLoad")
         r.lb_least_load = LeastLoadSettings()
@@ -544,22 +565,78 @@ class TestBuildBalancers:
         assert "settings" in result[0]["strategy"]
 
 
-class TestRegionOutboundTag:
-    def test_with_lb_strategy_returns_lb_prefix(self):
-        r = _make_region(region_id="exit1", lb_strategy="random")
-        assert region_outbound_tag(r) == "lb-exit1"
-
-    def test_without_lb_returns_primary_node_id(self):
-        r = _make_region(region_id="exit1", lb_strategy=None)
-        assert region_outbound_tag(r) == "n1"
-
-    def test_warp_tag_with_lb(self):
-        r = _make_region(region_id="exit1", lb_strategy="random")
-        assert region_warp_outbound_tag(r) == "lb-warp-exit1"
-
-    def test_warp_tag_without_lb(self):
-        r = _make_region(region_id="exit1", lb_strategy=None)
-        assert region_warp_outbound_tag(r) == "warp-n1"
+class TestRegionRuleTargets:
+    @pytest.mark.parametrize(
+        (
+            "nodes",
+            "lb_strategy",
+            "expected_regular",
+            "expected_warp",
+        ),
+        [
+            (
+                [
+                    {
+                        "id": "exitN1",
+                        "hostname": "e1.t.ns",
+                        "reality": {"dest": "a.com:443"},
+                        "xhttp": {"path": "/x/"},
+                    },
+                    {
+                        "id": "exitN2",
+                        "hostname": "e2.t.ns",
+                        "reality": {"dest": "a.com:443"},
+                        "xhttp": {"path": "/x/"},
+                    },
+                ],
+                "random",
+                {"vlessRoute": "1000", "balancerTag": "lb-exit1"},
+                {"vlessRoute": "65535", "balancerTag": "lb-warp-exit1"},
+            ),
+            (
+                [
+                    {
+                        "id": "exitN1",
+                        "hostname": "e1.t.ns",
+                        "reality": {"dest": "a.com:443"},
+                        "xhttp": {"path": "/x/"},
+                    },
+                ],
+                "random",
+                {"vlessRoute": "1000", "outboundTag": "exitN1"},
+                {"vlessRoute": "65535", "outboundTag": "warp-exitN1"},
+            ),
+            (
+                [
+                    {
+                        "id": "exitN1",
+                        "hostname": "e1.t.ns",
+                        "lb_role": "backup",
+                        "reality": {"dest": "a.com:443"},
+                        "xhttp": {"path": "/x/"},
+                    },
+                ],
+                None,
+                {"vlessRoute": "1000", "outboundTag": "backup-exitN1"},
+                {"vlessRoute": "65535", "outboundTag": "warp-backup-exitN1"},
+            ),
+        ],
+    )
+    def test_vless_route_targets_balancer_or_node(
+        self,
+        nodes: list[dict],
+        lb_strategy: str | None,
+        expected_regular: dict,
+        expected_warp: dict,
+    ):
+        d = _minimal_cfg_dict()
+        d["regions"][0]["nodes"] = nodes
+        d["regions"][0]["warp"] = {"vless_route": 65535}
+        if lb_strategy is not None:
+            d["regions"][0]["lb_strategy"] = lb_strategy
+        cfg = ConglomerateConfig.model_validate(d)
+        vless_rules = [r for r in _rules(cfg) if "vlessRoute" in r]
+        assert vless_rules == [expected_regular, expected_warp]
 
 
 class TestBuildBurstObservatorySelectors:

@@ -14,6 +14,7 @@ from hexrift.components.derive.topology import (
     build_balancers,
     build_burst_observatory_selectors,
     build_hub_routing_rules,
+    node_tag_prefix,
     rendered_exit_regions,
     resolve_node_publishes,
 )
@@ -21,7 +22,7 @@ from hexrift.components.keys.store import NodeKeys
 from hexrift.components.schema.models.defaults import ObservatoryConfig
 from hexrift.components.schema.models.regions import ExitNode, ExitRegion, HubNode, HubRegion, Node, Region
 from hexrift.components.schema.models.root import ConglomerateConfig
-from hexrift.constants import AccessType, LbRole, RegionType, TagPrefix
+from hexrift.constants import AccessType, RegionType
 from hexrift.inbounds.base import InboundContext, InboundEnv, SharedContext
 from hexrift.inbounds.forward import forward_fragment
 from hexrift.inbounds.registry import build_slots
@@ -145,10 +146,15 @@ def build_hub_context(
                 exit_connections=ec,
             )
             uid = ns.hub_exit_uuid(node.id, exit_node.id)
-            tag_prefix = TagPrefix.BACKUP if exit_node.lb_role == LbRole.BACKUP else TagPrefix.NONE
-            outbounds.append(build_link(link, str(uid), tag_prefix))
+            outbounds.append(build_link(link, str(uid), node_tag_prefix(exit_node)))
             if warp_vless_route is not None:
-                warp_outbounds.append(build_link(link, str(ns.warp_uuid(uid)), TagPrefix.WARP + tag_prefix))
+                warp_outbounds.append(
+                    build_link(
+                        link,
+                        str(ns.warp_uuid(uid)),
+                        node_tag_prefix(exit_node, warp=True),
+                    )
+                )
 
     published = resolve_node_publishes(config, node)
 
