@@ -1,3 +1,5 @@
+import pytest
+
 from hexrift.components.schema.models.regions import HubNode
 from hexrift.inbounds.proxy import PROXY_SPEC, ProxyContext, resolve_node_proxy_inbound
 from tests.unit.inbounds.helpers import make_defaults
@@ -34,3 +36,8 @@ class TestProxyFragment:
             "accounts": accounts,
             "udp": True,
         }
+
+    @pytest.mark.parametrize(("ipv6", "expected_listen"), [(False, "0.0.0.0"), (True, "::")])  # noqa: S104
+    def test_fragment_listen_follows_ipv6(self, ipv6: bool, expected_listen: str):
+        fragment = PROXY_SPEC.fragment(ProxyContext(accounts=[]), make_shared(ipv6=ipv6))
+        assert fragment["listen"] == expected_listen

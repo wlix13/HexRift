@@ -76,7 +76,7 @@ class WireguardSpec(InboundSpec[WireguardContext]):
     def fragment(self, ctx: WireguardContext, shared: SharedContext) -> dict:
         return {
             "tag": "wireguard-in",
-            "listen": "0.0.0.0",  # noqa: S104
+            "listen": "::" if shared.ipv6 else "0.0.0.0",  # noqa: S104
             "port": ctx.config.port,
             "protocol": XrayProtocol.WIREGUARD,
             "settings": {

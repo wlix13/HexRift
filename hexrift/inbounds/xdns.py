@@ -50,7 +50,7 @@ class XdnsSpec(InboundSpec[XdnsContext]):
     def fragment(self, ctx: XdnsContext, shared: SharedContext) -> dict:
         return {
             "tag": "xdns",
-            "listen": "0.0.0.0",  # noqa: S104
+            "listen": "::" if shared.ipv6 else "0.0.0.0",  # noqa: S104
             "port": ctx.config.port,
             "protocol": XrayProtocol.VLESS,
             "settings": {

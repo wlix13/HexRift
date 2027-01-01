@@ -88,7 +88,7 @@
     },
     {
       "tag": "xdns",
-      "listen": "0.0.0.0",
+      "listen": "::",
       "port": 53,
       "protocol": "vless",
       "settings": {
@@ -155,7 +155,7 @@
     },
     {
       "tag": "wireguard-in",
-      "listen": "0.0.0.0",
+      "listen": "::",
       "port": 443,
       "protocol": "wireguard",
       "settings": {

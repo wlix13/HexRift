@@ -1,7 +1,10 @@
+import pytest
+
 from hexrift.components.derive.identity import Namespace
 from hexrift.components.schema.models.regions import HubNode, XdnsConfig
-from hexrift.inbounds.xdns import get_hub_xdns_clients, resolve_node_xdns
+from hexrift.inbounds.xdns import XDNS_SPEC, XdnsContext, get_hub_xdns_clients, resolve_node_xdns
 from tests.unit.inbounds.helpers import make_defaults, make_user
+from tests.unit.render.helpers import make_shared
 
 
 class TestResolveNodeXdns:
@@ -59,3 +62,11 @@ class TestGetHubXdnsClients:
         clients = get_hub_xdns_clients([u], ns)
         assert clients  # sanity
         assert all(c["flow"] == "" for c in clients)
+
+
+class TestXdnsFragment:
+    @pytest.mark.parametrize(("ipv6", "expected_listen"), [(False, "0.0.0.0"), (True, "::")])  # noqa: S104
+    def test_fragment_listen_follows_ipv6(self, ipv6: bool, expected_listen: str):
+        ctx = XdnsContext(config=XdnsConfig(domains=["dns.google"]), clients=[])
+        fragment = XDNS_SPEC.fragment(ctx, make_shared(ipv6=ipv6))
+        assert fragment["listen"] == expected_listen

@@ -11,9 +11,10 @@ from hexrift.components.schema.models.resolve import resolve_node_wireguard
 from hexrift.components.schema.models.root import ConglomerateConfig
 from hexrift.errors import DeriveError
 from hexrift.inbounds.base import InboundEnv
-from hexrift.inbounds.wireguard import WIREGUARD_SPEC, get_hub_wireguard_peers
+from hexrift.inbounds.wireguard import WIREGUARD_SPEC, WireguardContext, get_hub_wireguard_peers
 from hexrift.shared.crypto import x25519_urlsafe_to_std
 from tests.unit.inbounds.helpers import make_defaults, make_hub_region, make_user
+from tests.unit.render.helpers import make_shared
 
 
 _BASE_WG = WireguardConfig(subnet="10.0.0.0/24", port=443, mtu=1420, keepalive=25)
@@ -123,3 +124,11 @@ class TestWireguardSpecBuildContext:
         assert ctx.config == _BASE_WG
         assert ctx.secret_key == x25519_urlsafe_to_std(_PRIV)
         assert [p["allowedIPs"] for p in ctx.peers] == [["10.0.0.2/32"], ["10.0.0.3/32"]]
+
+
+class TestWireguardFragment:
+    @pytest.mark.parametrize(("ipv6", "expected_listen"), [(False, "0.0.0.0"), (True, "::")])  # noqa: S104
+    def test_fragment_listen_follows_ipv6(self, ipv6: bool, expected_listen: str):
+        ctx = WireguardContext(config=_BASE_WG, peers=[], secret_key=x25519_urlsafe_to_std(_PRIV))
+        fragment = WIREGUARD_SPEC.fragment(ctx, make_shared(ipv6=ipv6))
+        assert fragment["listen"] == expected_listen
