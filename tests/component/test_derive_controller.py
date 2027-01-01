@@ -9,7 +9,7 @@ from hexrift.app import HexRiftApp
 from hexrift.components.derive.identity import Namespace
 from hexrift.constants import RegionType
 from hexrift.errors import DeriveError
-from hexrift.shared.xhttp import XHTTP_EXTRA
+from hexrift.shared.xhttp import XHTTP_EXTRA, XMUX
 from tests.component.conftest import make_topology
 
 
@@ -650,7 +650,7 @@ class TestTlsShareUrl:
             "hubN1-alice",
         )
         query = dict(parse_qsl(parts.query))
-        assert json.loads(query.pop("extra")) == XHTTP_EXTRA
+        assert json.loads(query.pop("extra")) == {**XHTTP_EXTRA, "xmux": XMUX}
         assert query == {
             "encryption": keys.encryption,
             "flow": keys.client_flow(RegionType.HUB),

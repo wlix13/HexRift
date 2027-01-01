@@ -74,7 +74,7 @@ class VlessLinkSpec(LinkSpec[VlessLinkContext]):
             "security": XraySecurity.REALITY,
         }
         if isinstance(ctx, XhttpVlessLinkContext):
-            stream["xhttpSettings"] = make_xhttp_settings(ctx.xhttp_host, ctx.xhttp_path)
+            stream["xhttpSettings"] = make_xhttp_settings(ctx.xhttp_host, ctx.xhttp_path, xmux=True)
         stream["realitySettings"] = {
             "publicKey": ctx.public_key,
             "fingerprint": ctx.fingerprint,

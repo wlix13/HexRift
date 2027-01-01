@@ -20,7 +20,7 @@ from hexrift.components.schema.models.shared import RealityConfig, XhttpConfig, 
 from hexrift.constants import RegionType
 from hexrift.inbounds.base import InboundEnv, ShareClient
 from hexrift.inbounds.xhttp import XHTTP_SPEC, TlsXhttpContext, get_hub_user_short_ids, get_hub_vless_clients
-from hexrift.shared.xhttp import XHTTP_EXTRA, make_xhttp_settings
+from hexrift.shared.xhttp import XHTTP_EXTRA, XMUX, make_xhttp_settings
 from hexrift.shared.xray_defaults import make_inbound_sockopt
 from tests.unit.inbounds.helpers import make_defaults, make_hub_region, make_portal, make_user, split_xhttp_share_url
 from tests.unit.render.helpers import make_shared
@@ -237,7 +237,7 @@ class TestXhttpShareUrl:
             "vless://00000000-0000-0000-0000-000000000001@h.test.ns:443"
             "?encryption=mlkem768x25519plus.native.0rtt.PUB&flow=xtls-rprx-vision-udp443&security=reality&sni=vk.com&fp=chrome&pbk=p&sid=0123456789abcdef"
             "&type=xhttp&host=vk.com&path=%2Fhub%2F&mode=auto",
-            XHTTP_EXTRA,
+            {**XHTTP_EXTRA, "xmux": XMUX},
             "hub1-alice",
         )
 
@@ -249,7 +249,7 @@ class TestXhttpShareUrl:
             "vless://00000000-0000-0000-0000-000000000001@h.test.ns:443"
             "?encryption=mlkem768x25519plus.native.0rtt.PUB&flow=xtls-rprx-vision-udp443&security=tls&sni=h.test.ns&fp=chrome&alpn=h2%2Chttp%2F1.1"
             "&type=xhttp&host=cdn.a.com&path=%2Ft%2F&mode=auto",
-            XHTTP_EXTRA,
+            {**XHTTP_EXTRA, "xmux": XMUX},
             "hub1-alice",
         )
 
@@ -261,7 +261,7 @@ class TestXhttpShareUrl:
             "vless://00000000-0000-0000-0000-000000000001@h.test.ns:443"
             "?encryption=mlkem768x25519plus.native.0rtt.PUB&flow=xtls-rprx-vision-udp443&security=tls&sni=h.test.ns&fp=chrome&alpn=h2%2Chttp%2F1.1"
             "&type=xhttp&host=h.test.ns&path=%2Ft%2F&mode=auto",
-            XHTTP_EXTRA,
+            {**XHTTP_EXTRA, "xmux": XMUX},
             "hub1-alice",
         )
 
@@ -275,6 +275,6 @@ class TestXhttpShareUrl:
             "vless://00000000-0000-0000-0000-000000000001@h.test.ns:443"
             "?encryption=none&flow=&security=reality&sni=vk.com&fp=chrome&pbk=p&sid=0123456789abcdef"
             "&type=xhttp&host=vk.com&path=%2Fhub%2F&mode=auto",
-            XHTTP_EXTRA,
+            {**XHTTP_EXTRA, "xmux": XMUX},
             "hub1-alice",
         )

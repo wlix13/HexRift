@@ -7,7 +7,7 @@ from hexrift.components.keys.store import NodeKeys
 from hexrift.components.schema.models.root import ConglomerateConfig
 from hexrift.inbounds.base import InboundEnv, ShareClient
 from hexrift.inbounds.cdn import CDN_SPEC, CdnContext, get_hub_cdn_clients
-from hexrift.shared.xhttp import XHTTP_EXTRA_CDN
+from hexrift.shared.xhttp import XHTTP_EXTRA_CDN, XMUX
 from tests.unit.inbounds.helpers import make_hub_region, make_user, split_xhttp_share_url
 
 
@@ -60,6 +60,6 @@ class TestCdnShareUrl:
             "?encryption=mlkem768x25519plus.native.0rtt.PUB&flow=xtls-rprx-vision-udp443"
             "&security=tls&sni=cdn.example.com&fp=chrome&sid=0123456789abcdef&spx=%2F"
             "&alpn=h3%2Ch2%2Chttp%2F1.1&insecure=0&allowInsecure=0&type=xhttp&host=cdn.example.com&path=%2Fc%2F&mode=auto",
-            {**XHTTP_EXTRA_CDN, "uplinkHTTPMethod": "PATCH"},
+            {**XHTTP_EXTRA_CDN, "uplinkHTTPMethod": "PATCH", "xmux": XMUX},
             "hub1%28CDN%29-alice",
         )

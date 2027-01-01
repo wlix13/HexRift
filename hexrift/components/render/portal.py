@@ -64,7 +64,7 @@ def reverse_dial_outbound(
             "network": XrayNetwork.XHTTP,
             "security": security,
             f"{security}Settings": security_settings,  # Xray keys them realitySettings / tlsSettings
-            "xhttpSettings": make_xhttp_settings(xhttp_host, xhttp_path),
+            "xhttpSettings": make_xhttp_settings(xhttp_host, xhttp_path, xmux=True),
             "sockopt": make_sockopt(None),
         },
     }
