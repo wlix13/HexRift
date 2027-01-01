@@ -1,7 +1,8 @@
-"""Topology resolution — build client lists, outbounds, balancers, routing rules."""
+"""Topology resolution: tags, published ports, balancers, routing rules."""
 
 from __future__ import annotations
 
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 
 from hexrift.components.derive.identity import Namespace
@@ -22,8 +23,8 @@ from hexrift.errors import DeriveError
 from hexrift.shared.xray_defaults import make_dns_direct_rule
 
 
-def _node_tag(node: ExitNode) -> str:
-    return f"{TagPrefix.BACKUP}{node.id}" if node.lb_role == LbRole.BACKUP else node.id
+def _node_tag(node: ExitNode, *, warp: bool = False) -> str:
+    return f"{node_tag_prefix(node, warp=warp)}{node.id}"
 
 
 def _primary_node(region: ExitRegion) -> ExitNode:
@@ -36,12 +37,25 @@ def _balanced(region: ExitRegion) -> bool:
     return region.lb_strategy is not None and len(region.nodes) > 1
 
 
-def _region_target(region: ExitRegion, *, warp: bool = False) -> tuple[str, str]:
+def _region_target(region: ExitRegion, *, warp: bool = False) -> dict[str, str]:
     if _balanced(region):
         prefix = TagPrefix.LB_WARP if warp else TagPrefix.LB
-        return "balancerTag", f"{prefix}{region.id}"
-    tag = _node_tag(_primary_node(region))
-    return "outboundTag", f"{TagPrefix.WARP}{tag}" if warp else tag
+        return {"balancerTag": f"{prefix}{region.id}"}
+    return {"outboundTag": _node_tag(_primary_node(region), warp=warp)}
+
+
+def _destination_target(
+    dest: str,
+    regions: Mapping[str, ExitRegion],
+    nodes: Mapping[str, ExitNode],
+) -> dict[str, str]:
+    if dest in SPECIAL_DESTINATIONS:
+        return {"outboundTag": dest}
+    if dest in regions:
+        return _region_target(regions[dest])
+    if dest in nodes:
+        return {"outboundTag": _node_tag(nodes[dest])}
+    raise DeriveError(f"Unknown routing destination: {dest!r}")
 
 
 def _resolve_fallback_tag(region: ExitRegion) -> str:
@@ -58,54 +72,180 @@ def _build_strategy(region: ExitRegion) -> dict:
 
     strategy: dict = {"type": region.lb_strategy}
     if region.lb_strategy == LbStrategy.LEAST_LOAD:
-        s = region.lb_least_load or LeastLoadSettings()
-        strategy["settings"] = s.xray_settings
+        settings = region.lb_least_load or LeastLoadSettings()
+        strategy["settings"] = settings.xray_settings
     return strategy
 
 
 def _route_user_filter(route: HubRoute, ns: Namespace) -> dict:
-    emails = []
-    if route.users:
-        emails.extend(ns.user_email(u) for u in route.users)
-    if route.proxy_users:
-        emails.extend(route.proxy_users)
+    emails = [
+        *(ns.user_email(u) for u in route.users or ()),
+        *(route.proxy_users or ()),
+    ]
     return {"user": emails} if emails else {}
 
 
-def _append_route_rules(
-    rules: list[dict],
+def _iter_publish_rules(published: list[PublishedPort]) -> Iterator[dict]:
+    for pub in published:
+        if pub.allow:
+            yield {
+                "inboundTag": [pub.tag],
+                "source": pub.allow,
+                "outboundTag": pub.reverse_tag,
+            }
+            # Deny anything allowlist did not match, without it port is open
+            yield {
+                "inboundTag": [pub.tag],
+                "outboundTag": SpecialDestination.BLOCKED,
+            }
+        else:
+            yield {
+                "inboundTag": [pub.tag],
+                "outboundTag": pub.reverse_tag,
+            }
+
+
+def _iter_route_rules(
     route: HubRoute,
-    uf: dict,
-    out_key: str,
-    out_tag: str,
+    ns: Namespace,
+    target: Mapping[str, str],
     *,
     include_ips: bool = True,
-) -> None:
-    """Append route's domain / ip / bare-user-filter rules pointing at one outbound."""
+) -> Iterator[dict]:
+    """Yield domain, ip, or bare-user-filter rules for one hub route."""
 
+    user_filter = _route_user_filter(route, ns)
     if route.domains:
-        rules.append(
-            {
-                "domain": route.domains,
-                **uf,
-                out_key: out_tag,
-            }
-        )
+        yield {
+            "domain": route.domains,
+            **user_filter,
+            **target,
+        }
     if include_ips and route.ips:
-        rules.append(
-            {
+        yield {
+            "ip": route.ips,
+            **user_filter,
+            **target,
+        }
+    if not route.domains and not route.ips and user_filter:
+        yield {
+            **user_filter,
+            **target,
+        }
+
+
+def _iter_portal_rules(config: ConglomerateConfig, ns: Namespace) -> Iterator[dict]:
+    for portal in config.portals:
+        user_filter = {"user": [ns.user_email(u) for u in portal.users]}
+        tag = portal_tag(portal.id)
+        if portal.routes.domains:
+            yield {
+                "domain": portal.routes.domains,
+                **user_filter,
+                "outboundTag": tag,
+            }
+        if portal.routes.ips:
+            yield {
+                "ip": portal.routes.ips,
+                **user_filter,
+                "outboundTag": tag,
+            }
+
+
+def _iter_region_balancers(region: ExitRegion) -> Iterator[dict]:
+    fb_tag = _resolve_fallback_tag(region)
+    strategy = _build_strategy(region)
+    yield {
+        "tag": f"{TagPrefix.LB}{region.id}",
+        "selector": [region.id],
+        "fallbackTag": fb_tag,
+        "strategy": strategy,
+    }
+    if region.warp is not None:
+        yield {
+            "tag": f"{TagPrefix.LB_WARP}{region.id}",
+            "selector": [f"{TagPrefix.WARP}{region.id}"],
+            "fallbackTag": f"{TagPrefix.WARP}{fb_tag}",
+            "strategy": strategy,
+        }
+
+
+def _iter_hub_routing_rules(config: ConglomerateConfig, published: list[PublishedPort]) -> Iterator[dict]:
+    ns = Namespace(config.global_.namespace)
+    routing = config.routing
+    exit_regions = rendered_exit_regions(config)
+    regions = {r.id: r for r in config.exit_regions}
+    nodes = {n.id: n for r in config.exit_regions for n in r.nodes}
+
+    blocked_routes = [r for r in routing.hub_routes if r.destination == SpecialDestination.BLOCKED]
+    direct_routes = [r for r in routing.hub_routes if r.destination == SpecialDestination.DIRECT]
+    routed = [
+        r for r in routing.hub_routes if r.destination not in (SpecialDestination.BLOCKED, SpecialDestination.DIRECT)
+    ]
+
+    # 0. Published ports ahead of every other rule so none can re-steer them
+    yield from _iter_publish_rules(published)
+
+    # 1. DNS localhost
+    yield make_dns_direct_rule(
+        config.global_.dns.address,
+        config.global_.dns.port,
+    )
+
+    # 2. vlessRoute per exit region
+    for region in exit_regions:
+        yield {
+            "vlessRoute": str(region.vless_route),
+            **_region_target(region),
+        }
+
+    # 3. vlessRoute per warp-enabled exit region
+    for region in exit_regions:
+        if region.warp is not None:
+            yield {
+                "vlessRoute": str(region.warp.vless_route),
+                **_region_target(region, warp=True),
+            }
+
+    # 4. Blocked domain and bare-user rules
+    blocked_target = {"outboundTag": SpecialDestination.BLOCKED}
+    for route in blocked_routes:
+        yield from _iter_route_rules(route, ns, blocked_target, include_ips=False)
+
+    # 5 & 6. Portal domain and IP routes
+    yield from _iter_portal_rules(config, ns)
+
+    # 7. hub_routes to warp, exit regions, and exit nodes
+    for route in routed:
+        target = _destination_target(route.destination, regions, nodes)
+        yield from _iter_route_rules(route, ns, target)
+
+    # 8 & 9. Direct domain and IP routes
+    direct_target = {"outboundTag": SpecialDestination.DIRECT}
+    for route in direct_routes:
+        yield from _iter_route_rules(route, ns, direct_target)
+
+    # 10. Blocked IP rules
+    for route in blocked_routes:
+        if route.ips:
+            yield {
                 "ip": route.ips,
-                **uf,
-                out_key: out_tag,
+                **_route_user_filter(route, ns),
+                **blocked_target,
             }
-        )
-    if not route.domains and not route.ips and uf:
-        rules.append(
-            {
-                **uf,
-                out_key: out_tag,
-            }
-        )
+
+    # 11. Default fallthrough
+    yield {
+        "network": "TCP,UDP",
+        **_destination_target(routing.hub_default, regions, nodes),
+    }
+
+
+def node_tag_prefix(node: ExitNode, *, warp: bool = False) -> str:
+    """Outbound tag prefix for exit node."""
+
+    backup = TagPrefix.BACKUP if node.lb_role == LbRole.BACKUP else TagPrefix.NONE
+    return f"{TagPrefix.WARP}{backup}" if warp else str(backup)
 
 
 def portal_tag(portal_id: str) -> str:
@@ -161,27 +301,6 @@ def resolve_node_publishes(config: ConglomerateConfig, node: HubNode) -> list[Pu
     return resolved
 
 
-def build_publish_rules(published: list[PublishedPort]) -> list[dict]:
-    """Build inboundTag-keyed rules steering published ports into portal tunnel."""
-
-    rules: list[dict] = []
-    for pub in published:
-        rule: dict = {"inboundTag": [pub.tag]}
-        if pub.allow:
-            rule["source"] = pub.allow
-        rule["outboundTag"] = pub.reverse_tag
-        rules.append(rule)
-        if pub.allow:
-            # Deny anything the allowlist did not match; without it the port is open
-            rules.append(
-                {
-                    "inboundTag": [pub.tag],
-                    "outboundTag": SpecialDestination.BLOCKED,
-                }
-            )
-    return rules
-
-
 def rendered_exit_regions(config: ConglomerateConfig) -> list[ExitRegion]:
     return [r for r in config.exit_regions if r.nodes]
 
@@ -189,160 +308,13 @@ def rendered_exit_regions(config: ConglomerateConfig) -> list[ExitRegion]:
 def build_balancers(exit_regions: list[ExitRegion]) -> list[dict]:
     """Build lb-{region} balancers (and lb-warp-{region} for warp-enabled regions) with lb_strategy."""
 
-    balancers = []
-    for region in exit_regions:
-        if not _balanced(region):
-            continue
-        fb_tag = _resolve_fallback_tag(region)
-        strategy = _build_strategy(region)
-        balancers.append(
-            {
-                "tag": f"{TagPrefix.LB}{region.id}",
-                "selector": [region.id],
-                "fallbackTag": fb_tag,
-                "strategy": strategy,
-            }
-        )
-        if region.warp is not None:
-            warp_fb = f"{TagPrefix.WARP}{fb_tag}"
-            balancers.append(
-                {
-                    "tag": f"{TagPrefix.LB_WARP}{region.id}",
-                    "selector": [f"{TagPrefix.WARP}{region.id}"],
-                    "fallbackTag": warp_fb,
-                    "strategy": strategy,
-                }
-            )
-    return balancers
+    return [b for region in exit_regions if _balanced(region) for b in _iter_region_balancers(region)]
 
 
 def build_hub_routing_rules(config: ConglomerateConfig, published: list[PublishedPort]) -> list[dict]:
     """Build ordered routing rule list for hub node."""
 
-    ns = Namespace(config.global_.namespace)
-    routing = config.routing
-    exit_regions = rendered_exit_regions(config)
-    region_map = {r.id: r for r in config.exit_regions}
-    node_map = {n.id: (r, n) for r in config.exit_regions for n in r.nodes}
-
-    # 0. Published ports: ahead of every other rule so none can re-steer published connections
-    rules: list[dict] = build_publish_rules(published)
-
-    # 1. DNS localhost
-    rules.append(
-        make_dns_direct_rule(
-            config.global_.dns.address,
-            config.global_.dns.port,
-        )
-    )
-    # 2. vlessRoute per exit region
-    for region in exit_regions:
-        tag_key, tag_val = _region_target(region)
-        rules.append(
-            {
-                "vlessRoute": str(region.vless_route),
-                tag_key: tag_val,
-            }
-        )
-
-    # 3. vlessRoute per warp-enabled exit region
-    for region in exit_regions:
-        if region.warp is None:
-            continue
-        warp_key, warp_tag = _region_target(region, warp=True)
-        rules.append({"vlessRoute": str(region.warp.vless_route), warp_key: warp_tag})
-
-    # 4. Blocked domain rules
-    for route in routing.hub_routes:
-        if route.destination != SpecialDestination.BLOCKED:
-            continue
-        uf = _route_user_filter(route, ns)
-        _append_route_rules(
-            rules,
-            route,
-            uf,
-            "outboundTag",
-            SpecialDestination.BLOCKED,
-            include_ips=False,
-        )
-
-    # 5 & 6. Portal domain + IP routes (filtered to each portal's member users)
-    for portal in config.portals:
-        uf = {"user": [ns.user_email(u) for u in portal.users]}
-        pt = portal_tag(portal.id)
-        if portal.routes.domains:
-            rules.append(
-                {
-                    "domain": portal.routes.domains,
-                    **uf,
-                    "outboundTag": pt,
-                }
-            )
-        if portal.routes.ips:
-            rules.append(
-                {
-                    "ip": portal.routes.ips,
-                    **uf,
-                    "outboundTag": pt,
-                }
-            )
-
-    # 7. hub_routes (non-blocked, non-direct, non-warp-only)
-    for route in routing.hub_routes:
-        if route.destination in (SpecialDestination.BLOCKED, SpecialDestination.DIRECT):
-            continue
-        dest = route.destination
-        if dest == SpecialDestination.WARP:
-            out_tag = SpecialDestination.WARP
-            out_key = "outboundTag"
-        elif dest in region_map:
-            out_key, out_tag = _region_target(region_map[dest])
-        elif dest in node_map:
-            out_tag = _node_tag(node_map[dest][1])
-            out_key = "outboundTag"
-        else:
-            continue  # Validated earlier; shouldn't happen
-        uf = _route_user_filter(route, ns)
-        _append_route_rules(rules, route, uf, out_key, out_tag)
-
-    # 8 & 9. Direct domain + IP routes
-    for route in routing.hub_routes:
-        if route.destination != SpecialDestination.DIRECT:
-            continue
-        uf = _route_user_filter(route, ns)
-        _append_route_rules(rules, route, uf, "outboundTag", SpecialDestination.DIRECT)
-
-    # 10. Blocked IP rules
-    for route in routing.hub_routes:
-        if route.destination != SpecialDestination.BLOCKED or not route.ips:
-            continue
-        uf = _route_user_filter(route, ns)
-        rules.append(
-            {
-                "ip": route.ips,
-                **uf,
-                "outboundTag": SpecialDestination.BLOCKED,
-            }
-        )
-
-    # 11. Default fallthrough: region or special destination
-    if routing.hub_default in SPECIAL_DESTINATIONS:
-        rules.append(
-            {
-                "network": "TCP,UDP",
-                "outboundTag": routing.hub_default,
-            }
-        )
-    else:
-        def_key, def_tag = _region_target(region_map[routing.hub_default])
-        rules.append(
-            {
-                "network": "TCP,UDP",
-                def_key: def_tag,
-            }
-        )
-
-    return rules
+    return list(_iter_hub_routing_rules(config, published))
 
 
 def build_burst_observatory_selectors(exit_regions: list[ExitRegion]) -> list[str]:
