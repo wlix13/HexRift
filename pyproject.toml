@@ -64,12 +64,13 @@ lint.isort.lines-after-imports = 2
 environment.root = [ "." ]
 
 [tool.pytest]
-ini_options.testpaths = [ "tests" ]
+ini_options.testpaths = [ "tests/unit", "tests/component", "tests/integration" ]
 ini_options.addopts = "-ra -q --tb=short --strict-markers"
 ini_options.markers = [
   "component: controller-level tests with tmp_path",
   "integration: full pipeline against real topology",
   "unit: pure unit tests, no I/O",
+  "xray: validate generated configs against a real xray binary",
 ]
 
 [tool.importlinter]
@@ -165,3 +166,4 @@ tasks.docs = { cmd = "zensical build --clean --strict", executor = { group = "do
 tasks."docs:dev" = { cmd = "zensical serve", executor = { group = "docs" } }
 tasks.tests = "pytest"
 tasks."tests:coverage" = "pytest --cov=hexrift --cov-report=term --cov-report=html --cov-report=xml"
+tasks."tests:xray" = "pytest tests/xray"
