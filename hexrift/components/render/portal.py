@@ -21,7 +21,7 @@ from hexrift.errors import RenderError
 from hexrift.inbounds.base import InboundEnv
 from hexrift.inbounds.xhttp import XHTTP_SPEC, RealityXhttpContext, TlsXhttpContext
 from hexrift.shared.xhttp import make_xhttp_settings
-from hexrift.shared.xray_defaults import make_log, make_sniffing, make_sockopt
+from hexrift.shared.xray_defaults import make_log, make_sniffing, make_sockopt, make_version
 
 
 if TYPE_CHECKING:
@@ -205,6 +205,7 @@ def build_portal_config(
     )
 
     return {
+        "version": make_version(),
         "log": make_log(LoggingConfig()),
         "outbounds": outbounds,
         "routing": {

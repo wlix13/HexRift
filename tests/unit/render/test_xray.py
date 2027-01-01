@@ -2,7 +2,7 @@ import pytest
 
 from hexrift.components.render.xray import build_exit_config, build_hub_config
 from hexrift.components.schema.models.observability import LoggingConfig, MetricsConfig, ObservabilityConfig
-from hexrift.constants import HysteriaCongestion, LogLevel, Socket
+from hexrift.constants import XRAY_MIN_VERSION, HysteriaCongestion, LogLevel, Socket
 from hexrift.shared.hysteria import HYSTERIA_TRUNK_DIALER_QUIC
 from hexrift.shared.xray_defaults import make_sockopt
 from tests.unit.render.helpers import (
@@ -351,3 +351,9 @@ class TestStatsApiPolicyBlocks:
         )
         keys = list(config.keys())
         assert keys.index("burstObservatory") < keys.index("stats")
+
+
+class TestVersionBlock:
+    def test_exit_and_hub_configs_emit_min_version(self):
+        assert build_exit_config(_exit_ctx())["version"] == {"min": XRAY_MIN_VERSION}
+        assert build_hub_config(_hub_ctx())["version"] == {"min": XRAY_MIN_VERSION}

@@ -17,7 +17,7 @@ These bounds apply to generated **server** `config.json` files (not end-user cli
 - **Tested (`tested`)**: highest Xray-core release verified against generated server configs. Newer Xray-core releases usually work until upstream removes a deprecated field.
 - **Maximum (`max`)**: only added retroactively to older HexRift lines once a newer Xray-core release breaks them.
 
-Both `XRAY_MIN_VERSION` and `XRAY_TESTED_VERSION` live in `hexrift/constants.py` as the single source of truth for the current release.
+Both `XRAY_MIN_VERSION` and `XRAY_TESTED_VERSION` live in `hexrift/constants.py` as the single source of truth for the current release. Every generated node and portal `config.json` also embeds Xray-core's native `"version": {"min": "<XRAY_MIN_VERSION>"}` block so older Xray binaries fail fast with a clear version error on startup.
 
 ## Compatibility matrix
 
