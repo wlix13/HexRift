@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from hexrift.components.derive.identity import Namespace
-from hexrift.components.schema.models.regions import ExitRegion, HubNode, LeastLoadSettings
+from hexrift.components.schema.models.regions import ExitNode, ExitRegion, HubNode, LeastLoadSettings
 from hexrift.components.schema.models.root import ConglomerateConfig
 from hexrift.components.schema.models.routing import HubRoute
 from hexrift.constants import (
@@ -20,6 +20,92 @@ from hexrift.constants import (
 )
 from hexrift.errors import DeriveError
 from hexrift.shared.xray_defaults import make_dns_direct_rule
+
+
+def _node_tag(node: ExitNode) -> str:
+    return f"{TagPrefix.BACKUP}{node.id}" if node.lb_role == LbRole.BACKUP else node.id
+
+
+def _primary_node(region: ExitRegion) -> ExitNode:
+    if not region.nodes:
+        raise DeriveError(f"Region {region.id!r} has no nodes")
+    return next((n for n in region.nodes if n.lb_role != LbRole.BACKUP), region.nodes[0])
+
+
+def _balanced(region: ExitRegion) -> bool:
+    return region.lb_strategy is not None and len(region.nodes) > 1
+
+
+def _region_target(region: ExitRegion, *, warp: bool = False) -> tuple[str, str]:
+    if _balanced(region):
+        prefix = TagPrefix.LB_WARP if warp else TagPrefix.LB
+        return "balancerTag", f"{prefix}{region.id}"
+    tag = _node_tag(_primary_node(region))
+    return "outboundTag", f"{TagPrefix.WARP}{tag}" if warp else tag
+
+
+def _resolve_fallback_tag(region: ExitRegion) -> str:
+    if not region.nodes:
+        raise DeriveError(f"Region {region.id!r} has no nodes")
+    if region.lb_fallback is None:
+        return _node_tag(_primary_node(region))
+    fb_node = next((n for n in region.nodes if n.id == region.lb_fallback), None)
+    return _node_tag(fb_node) if fb_node is not None else region.lb_fallback
+
+
+def _build_strategy(region: ExitRegion) -> dict:
+    """Build strategy for balancer with leastLoad settings when applicable."""
+
+    strategy: dict = {"type": region.lb_strategy}
+    if region.lb_strategy == LbStrategy.LEAST_LOAD:
+        s = region.lb_least_load or LeastLoadSettings()
+        strategy["settings"] = s.xray_settings
+    return strategy
+
+
+def _route_user_filter(route: HubRoute, ns: Namespace) -> dict:
+    emails = []
+    if route.users:
+        emails.extend(ns.user_email(u) for u in route.users)
+    if route.proxy_users:
+        emails.extend(route.proxy_users)
+    return {"user": emails} if emails else {}
+
+
+def _append_route_rules(
+    rules: list[dict],
+    route: HubRoute,
+    uf: dict,
+    out_key: str,
+    out_tag: str,
+    *,
+    include_ips: bool = True,
+) -> None:
+    """Append route's domain / ip / bare-user-filter rules pointing at one outbound."""
+
+    if route.domains:
+        rules.append(
+            {
+                "domain": route.domains,
+                **uf,
+                out_key: out_tag,
+            }
+        )
+    if include_ips and route.ips:
+        rules.append(
+            {
+                "ip": route.ips,
+                **uf,
+                out_key: out_tag,
+            }
+        )
+    if not route.domains and not route.ips and uf:
+        rules.append(
+            {
+                **uf,
+                out_key: out_tag,
+            }
+        )
 
 
 def portal_tag(portal_id: str) -> str:
@@ -100,34 +186,6 @@ def rendered_exit_regions(config: ConglomerateConfig) -> list[ExitRegion]:
     return [r for r in config.exit_regions if r.nodes]
 
 
-def _resolve_fallback_tag(region: ExitRegion) -> str:
-    if not region.nodes:
-        raise DeriveError(f"Region {region.id!r} has no nodes")
-    if region.lb_fallback is None:
-        # first primary node as fallback
-        primary = [n for n in region.nodes if n.lb_role != LbRole.BACKUP]
-        return primary[0].id if primary else region.nodes[0].id
-    fb_node = next((n for n in region.nodes if n.id == region.lb_fallback), None)
-    # if fallback node has backup role
-    if fb_node and fb_node.lb_role == LbRole.BACKUP:
-        return f"{TagPrefix.BACKUP}{region.lb_fallback}"
-    return region.lb_fallback
-
-
-def _build_strategy(region: ExitRegion) -> dict:
-    """Build strategy for balancer with leastLoad settings when applicable."""
-
-    strategy: dict = {"type": region.lb_strategy}
-    if region.lb_strategy == LbStrategy.LEAST_LOAD:
-        s = region.lb_least_load or LeastLoadSettings()
-        strategy["settings"] = s.xray_settings
-    return strategy
-
-
-def _balanced(region: ExitRegion) -> bool:
-    return region.lb_strategy is not None and len(region.nodes) > 1
-
-
 def build_balancers(exit_regions: list[ExitRegion]) -> list[dict]:
     """Build lb-{region} balancers (and lb-warp-{region} for warp-enabled regions) with lb_strategy."""
 
@@ -158,76 +216,6 @@ def build_balancers(exit_regions: list[ExitRegion]) -> list[dict]:
     return balancers
 
 
-def region_outbound_tag(region: ExitRegion) -> str:
-    """Tag for routing to region: balancer tag or single node id."""
-
-    if _balanced(region):
-        return f"{TagPrefix.LB}{region.id}"
-    if not region.nodes:
-        raise DeriveError(f"Region {region.id!r} has no nodes")
-    primary = [n for n in region.nodes if n.lb_role != LbRole.BACKUP]
-    return primary[0].id if primary else region.nodes[0].id
-
-
-def region_warp_outbound_tag(region: ExitRegion) -> str:
-    if _balanced(region):
-        return f"{TagPrefix.LB_WARP}{region.id}"
-    if not region.nodes:
-        raise DeriveError(f"Region {region.id!r} has no nodes")
-    primary = [n for n in region.nodes if n.lb_role != LbRole.BACKUP]
-    node = primary[0] if primary else region.nodes[0]
-    return f"{TagPrefix.WARP}{node.id}"
-
-
-def _balancer_key(region: ExitRegion) -> str:
-    return "balancerTag" if _balanced(region) else "outboundTag"
-
-
-def _route_user_filter(route: HubRoute, ns: Namespace) -> dict:
-    emails = []
-    if route.users:
-        emails.extend(ns.user_email(u) for u in route.users)
-    if route.proxy_users:
-        emails.extend(route.proxy_users)
-    return {"user": emails} if emails else {}
-
-
-def _append_route_rules(
-    rules: list[dict],
-    route: HubRoute,
-    uf: dict,
-    out_key: str,
-    out_tag: str,
-    *,
-    include_ips: bool = True,
-) -> None:
-    """Append route's domain / ip / bare-user-filter rules pointing at one outbound."""
-
-    if route.domains:
-        rules.append(
-            {
-                "domain": route.domains,
-                **uf,
-                out_key: out_tag,
-            }
-        )
-    if include_ips and route.ips:
-        rules.append(
-            {
-                "ip": route.ips,
-                **uf,
-                out_key: out_tag,
-            }
-        )
-    if not route.domains and not route.ips and uf:
-        rules.append(
-            {
-                **uf,
-                out_key: out_tag,
-            }
-        )
-
-
 def build_hub_routing_rules(config: ConglomerateConfig, published: list[PublishedPort]) -> list[dict]:
     """Build ordered routing rule list for hub node."""
 
@@ -249,8 +237,7 @@ def build_hub_routing_rules(config: ConglomerateConfig, published: list[Publishe
     )
     # 2. vlessRoute per exit region
     for region in exit_regions:
-        tag_key = _balancer_key(region)
-        tag_val = region_outbound_tag(region)
+        tag_key, tag_val = _region_target(region)
         rules.append(
             {
                 "vlessRoute": str(region.vless_route),
@@ -262,8 +249,7 @@ def build_hub_routing_rules(config: ConglomerateConfig, published: list[Publishe
     for region in exit_regions:
         if region.warp is None:
             continue
-        warp_key = _balancer_key(region)
-        warp_tag = region_warp_outbound_tag(region)
+        warp_key, warp_tag = _region_target(region, warp=True)
         rules.append({"vlessRoute": str(region.warp.vless_route), warp_key: warp_tag})
 
     # 4. Blocked domain rules
@@ -310,11 +296,9 @@ def build_hub_routing_rules(config: ConglomerateConfig, published: list[Publishe
             out_tag = SpecialDestination.WARP
             out_key = "outboundTag"
         elif dest in region_map:
-            r = region_map[dest]
-            out_tag = region_outbound_tag(r)
-            out_key = _balancer_key(r)
+            out_key, out_tag = _region_target(region_map[dest])
         elif dest in node_map:
-            out_tag = dest
+            out_tag = _node_tag(node_map[dest][1])
             out_key = "outboundTag"
         else:
             continue  # Validated earlier; shouldn't happen
@@ -350,9 +334,7 @@ def build_hub_routing_rules(config: ConglomerateConfig, published: list[Publishe
             }
         )
     else:
-        default_region = region_map[routing.hub_default]
-        def_tag = region_outbound_tag(default_region)
-        def_key = _balancer_key(default_region)
+        def_key, def_tag = _region_target(region_map[routing.hub_default])
         rules.append(
             {
                 "network": "TCP,UDP",
