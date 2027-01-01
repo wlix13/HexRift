@@ -515,14 +515,6 @@ def test_portal_member_cdn_access_without_cdn_config_rejected():
         ConglomerateConfig.model_validate(d)
 
 
-def test_portal_with_unresolvable_wireguard_does_not_leak_derive_error():
-    # An unresolvable wireguard subnet is a render-time error, not a schema one
-    d = _config_with_portal(["xhttp"])
-    d["regions"][1]["nodes"][0]["wireguard"] = {"enabled": True}
-    cfg = ConglomerateConfig.model_validate(d)
-    assert cfg.portals[0].users == ["alice"]
-
-
 def _config_with_publish(publish: list[dict]) -> dict:
     d = copy.deepcopy(_valid_config())
     d["portals"] = [
@@ -898,6 +890,27 @@ def test_exit_metrics_port_colliding_with_reality_rejected():
     d["regions"][0]["nodes"][0]["observability"] = {"metrics": {"enabled": True, "port": 443}}
     with pytest.raises(ValidationError, match="the metrics api listener and the direct inbound both bind tcp port 443"):
         ConglomerateConfig.model_validate(d)
+
+
+def test_hub_wireguard_override_without_subnet_or_default_rejected():
+    d = copy.deepcopy(_valid_config())
+    d["regions"][1]["nodes"][0]["wireguard"] = {"port": 51820}
+    with pytest.raises(ValidationError, match="wireguard.subnet must be set"):
+        ConglomerateConfig.model_validate(d)
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"enabled": False},
+        {"port": 51820, "subnet": "10.0.0.0/24"},
+    ],
+)
+def test_hub_wireguard_override_without_default_allowed_when_disabled_or_complete(override: dict):
+    d = copy.deepcopy(_valid_config())
+    d["regions"][1]["nodes"][0]["wireguard"] = override
+    cfg = ConglomerateConfig.model_validate(d)
+    assert cfg.hub_regions[0].nodes[0].wireguard is not None
 
 
 def test_exit_hysteria_enabled_toggle_rejected():

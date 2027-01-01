@@ -19,6 +19,7 @@ from hexrift.components.schema.models.resolve import (
     resolve_node_keys_enabled,
     resolve_node_metrics,
     resolve_node_proxy_inbound,
+    resolve_node_wireguard,
     resolve_node_wireguard_port,
     resolve_node_xdns,
     resolve_node_xhttp,
@@ -286,6 +287,10 @@ class ConglomerateConfig(BaseModel):
                             raise ValueError(
                                 f"Hub node {node.id!r}: hysteria is not supported in TLS region {region.id!r}"
                             )
+                    try:
+                        resolve_node_wireguard(node, self.defaults)
+                    except DeriveError as e:
+                        raise ValueError(str(e)) from e
                     hub_nodes[node.id] = (region, node)
             if isinstance(region, ExitRegion) and region.transport is ExitTransport.TCP:
                 if region.xhttp is not None:
