@@ -188,9 +188,7 @@
             "pass": "4fb83369-f8f1-534f-bf6c-6bd0fdaf2fa6"
           }
         ],
-        "allowTransparent": true,
-        "udp": true,
-        "ip": "127.0.0.1"
+        "udp": true
       },
       "sniffing": {
         "enabled": true,
