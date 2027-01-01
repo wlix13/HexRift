@@ -257,7 +257,6 @@ class Socket(StrEnum):
 
     VLESS_REALITY = "/dev/shm/xhttp_vless_reality.sock"  # noqa: S108
     VLESS_TLS = "/dev/shm/xhttp_vless_tls.sock"  # noqa: S108
-    MIXED = "0.0.0.0"  # noqa: S104 mixed protocol doesn't support Unix sockets
     HAPROXY_CDN = "/dev/shm/haproxy_cdn_https_local.sock"  # noqa: S108
 
 

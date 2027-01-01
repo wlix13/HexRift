@@ -69,7 +69,7 @@ class HysteriaSpec(InboundSpec[HysteriaContext]):
         cfg = ctx.config
         return {
             "tag": "hysteria-in",
-            "listen": "::" if shared.ipv6 else "0.0.0.0",  # noqa: S104
+            "listen": shared.listen_address,
             "port": cfg.port,
             "protocol": XrayProtocol.HYSTERIA,
             "settings": {

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from hexrift.components.schema.models.resolve import resolve_node_proxy_inbound
-from hexrift.constants import PROXY_INBOUND_PORT, AccessType, RegionType, Socket, XrayProtocol
+from hexrift.constants import PROXY_INBOUND_PORT, AccessType, RegionType, XrayProtocol
 from hexrift.inbounds.base import InboundContext, InboundEnv, InboundSpec, SharedContext
 from hexrift.shared.xray_defaults import make_sniffing
 
@@ -48,7 +48,7 @@ class ProxySpec(InboundSpec[ProxyContext]):
     def fragment(self, ctx: ProxyContext, shared: SharedContext) -> dict:
         return {
             "tag": "mixed-inbound",
-            "listen": Socket.MIXED,
+            "listen": shared.listen_address,
             "port": PROXY_INBOUND_PORT,
             "protocol": XrayProtocol.MIXED,
             "settings": {
