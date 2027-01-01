@@ -54,9 +54,7 @@ class ProxySpec(InboundSpec[ProxyContext]):
             "settings": {
                 "auth": "password",
                 "accounts": ctx.accounts,
-                "allowTransparent": True,
                 "udp": True,
-                "ip": "127.0.0.1",
             },
             "sniffing": make_sniffing(shared.route_only),
         }

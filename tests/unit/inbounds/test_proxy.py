@@ -29,5 +29,8 @@ class TestProxyFragment:
     def test_fragment_accounts_passthrough(self):
         accounts = [{"user": "alice", "pass": "uuid-here"}]
         fragment = PROXY_SPEC.fragment(ProxyContext(accounts=accounts), make_shared())
-        assert fragment["settings"]["accounts"] == accounts
-        assert fragment["settings"]["auth"] == "password"
+        assert fragment["settings"] == {
+            "auth": "password",
+            "accounts": accounts,
+            "udp": True,
+        }
