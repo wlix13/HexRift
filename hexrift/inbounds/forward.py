@@ -18,8 +18,7 @@ def forward_fragment(published: PublishedPort, shared: SharedContext) -> dict:
 
     return {
         "tag": published.tag,
-        # Xray binds only IPv4 if `0.0.0.0`, dualstack if `::` (if no ipv6Only sockopt)
-        "listen": "::" if shared.ipv6 else "0.0.0.0",  # noqa: S104
+        "listen": shared.listen_address,
         "port": published.port,
         "protocol": XrayProtocol.DOKODEMO,
         "settings": {

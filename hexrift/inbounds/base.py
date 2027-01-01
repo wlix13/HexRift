@@ -38,6 +38,13 @@ class SharedContext:
     route_only: bool
     observability: ObservabilityConfig
 
+    @property
+    def listen_address(self) -> str:
+        """Wildcard bind address: dual-stack `::` with ipv6, IPv4 `0.0.0.0` otherwise."""
+
+        # Xray binds IPv4-only on `0.0.0.0`, dual-stack on `::` without ipv6Only sockopt
+        return "::" if self.ipv6 else "0.0.0.0"  # noqa: S104
+
 
 @dataclass(frozen=True)
 class InboundEnv:

@@ -254,8 +254,7 @@ class DirectInboundSpec(InboundSpec[DirectInboundContext]):
         if shared.haproxy:
             fragment["listen"] = Socket.VLESS_REALITY
         else:
-            # Xray binds only IPv4 if `0.0.0.0`, dualstack if `::` (if no ipv6Only sockopt)
-            fragment["listen"] = "::" if shared.ipv6 else "0.0.0.0"  # noqa: S104
+            fragment["listen"] = shared.listen_address
             fragment["port"] = REALITY_INBOUND_PORT
         security: XraySecurity
         if isinstance(ctx, TlsXhttpContext):

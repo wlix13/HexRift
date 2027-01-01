@@ -48,7 +48,7 @@ class ProxySpec(InboundSpec[ProxyContext]):
     def fragment(self, ctx: ProxyContext, shared: SharedContext) -> dict:
         return {
             "tag": "mixed-inbound",
-            "listen": "::" if shared.ipv6 else "0.0.0.0",  # noqa: S104
+            "listen": shared.listen_address,
             "port": PROXY_INBOUND_PORT,
             "protocol": XrayProtocol.MIXED,
             "settings": {
