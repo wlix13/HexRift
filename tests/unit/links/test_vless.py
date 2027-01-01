@@ -83,7 +83,7 @@ def test_xhttp_region_renders_the_http_layer(transport):
     stream = _render(region)["streamSettings"]
 
     assert stream["network"] == XrayNetwork.XHTTP
-    assert stream["xhttpSettings"] == make_xhttp_settings(derive_xhttp_host(reality, xhttp), xhttp.path)
+    assert stream["xhttpSettings"] == make_xhttp_settings(derive_xhttp_host(reality, xhttp), xhttp.path, xmux=True)
     assert stream["realitySettings"]["serverName"] == "a.com"
 
 

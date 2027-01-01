@@ -35,23 +35,33 @@ XMUX = {
 }
 
 
-def make_xhttp_settings(host: str, path: str, mode: str = "auto", cdn: bool = False) -> dict:
-    return {
+def make_xhttp_settings(
+    host: str,
+    path: str,
+    mode: str = "auto",
+    cdn: bool = False,
+    *,
+    xmux: bool = False,
+) -> dict:
+    settings: dict = {
         "host": host,
         "path": path,
         "mode": mode,
-        "extra": dict(XHTTP_EXTRA_CDN if cdn else XHTTP_EXTRA),
-        "xmux": dict(XMUX),
+        **(XHTTP_EXTRA_CDN if cdn else XHTTP_EXTRA),
     }
+    if xmux:
+        settings["xmux"] = dict(XMUX)
+    return settings
 
 
 def make_xhttp_share_params(host: str, path: str, mode: str = "auto", cdn: bool = False) -> dict[str, str]:
-    extra = XHTTP_EXTRA
+    extra: dict = dict(XHTTP_EXTRA)
     if cdn:  # client-only knob
         extra = {
             **XHTTP_EXTRA_CDN,
             "uplinkHTTPMethod": UplinkHttpMethod.PATCH,
         }
+    extra["xmux"] = dict(XMUX)
     return {
         "type": "xhttp",
         "host": host,

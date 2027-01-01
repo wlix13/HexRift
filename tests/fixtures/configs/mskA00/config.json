@@ -63,22 +63,12 @@
           "host": "www.microsoft.com",
           "path": "/update/",
           "mode": "auto",
-          "extra": {
-            "scStreamUpServerSecs": "30-60",
-            "xPaddingBytes": "80-1400",
-            "noGRPCHeader": true,
-            "scMaxEachPostBytes": "500000-1000000",
-            "scMinPostsIntervalMs": "10-50",
-            "scMaxBufferedPosts": 45
-          },
-          "xmux": {
-            "maxConcurrency": "16-32",
-            "maxConnections": 0,
-            "cMaxReuseTimes": "10-100",
-            "hMaxRequestTimes": "600-900",
-            "hMaxReusableSecs": "1800-3000",
-            "hKeepAlivePeriod": 0
-          }
+          "scStreamUpServerSecs": "30-60",
+          "xPaddingBytes": "80-1400",
+          "noGRPCHeader": true,
+          "scMaxEachPostBytes": "500000-1000000",
+          "scMinPostsIntervalMs": "10-50",
+          "scMaxBufferedPosts": 45
         },
         "realitySettings": {
           "xver": 0,
@@ -152,27 +142,17 @@
           "host": "cdn-hub.test.hexrift",
           "path": "/cdn/",
           "mode": "auto",
-          "extra": {
-            "noSSEHeader": true,
-            "xPaddingMethod": "tokenish",
-            "xPaddingObfsMode": true,
-            "xPaddingPlacement": "header",
-            "xPaddingHeader": "X-Request-Id",
-            "scStreamUpServerSecs": "30-60",
-            "xPaddingBytes": "80-1400",
-            "noGRPCHeader": true,
-            "scMaxEachPostBytes": "500000-1000000",
-            "scMinPostsIntervalMs": "10-50",
-            "scMaxBufferedPosts": 45
-          },
-          "xmux": {
-            "maxConcurrency": "16-32",
-            "maxConnections": 0,
-            "cMaxReuseTimes": "10-100",
-            "hMaxRequestTimes": "600-900",
-            "hMaxReusableSecs": "1800-3000",
-            "hKeepAlivePeriod": 0
-          }
+          "noSSEHeader": true,
+          "xPaddingMethod": "tokenish",
+          "xPaddingObfsMode": true,
+          "xPaddingPlacement": "header",
+          "xPaddingHeader": "X-Request-Id",
+          "scStreamUpServerSecs": "30-60",
+          "xPaddingBytes": "80-1400",
+          "noGRPCHeader": true,
+          "scMaxEachPostBytes": "500000-1000000",
+          "scMinPostsIntervalMs": "10-50",
+          "scMaxBufferedPosts": 45
         },
         "sockopt": {
           "tproxy": "off",
@@ -477,14 +457,12 @@
           "host": "www.microsoft.com",
           "path": "/update/",
           "mode": "auto",
-          "extra": {
-            "scStreamUpServerSecs": "30-60",
-            "xPaddingBytes": "80-1400",
-            "noGRPCHeader": true,
-            "scMaxEachPostBytes": "500000-1000000",
-            "scMinPostsIntervalMs": "10-50",
-            "scMaxBufferedPosts": 45
-          },
+          "scStreamUpServerSecs": "30-60",
+          "xPaddingBytes": "80-1400",
+          "noGRPCHeader": true,
+          "scMaxEachPostBytes": "500000-1000000",
+          "scMinPostsIntervalMs": "10-50",
+          "scMaxBufferedPosts": 45,
           "xmux": {
             "maxConcurrency": "16-32",
             "maxConnections": 0,

@@ -35,14 +35,12 @@
           "host": "www.microsoft.com",
           "path": "/update/",
           "mode": "auto",
-          "extra": {
-            "scStreamUpServerSecs": "30-60",
-            "xPaddingBytes": "80-1400",
-            "noGRPCHeader": true,
-            "scMaxEachPostBytes": "500000-1000000",
-            "scMinPostsIntervalMs": "10-50",
-            "scMaxBufferedPosts": 45
-          },
+          "scStreamUpServerSecs": "30-60",
+          "xPaddingBytes": "80-1400",
+          "noGRPCHeader": true,
+          "scMaxEachPostBytes": "500000-1000000",
+          "scMinPostsIntervalMs": "10-50",
+          "scMaxBufferedPosts": 45,
           "xmux": {
             "maxConcurrency": "16-32",
             "maxConnections": 0,
@@ -95,14 +93,12 @@
           "host": "spbA00.ap.test.hexrift",
           "path": "/tls/",
           "mode": "auto",
-          "extra": {
-            "scStreamUpServerSecs": "30-60",
-            "xPaddingBytes": "80-1400",
-            "noGRPCHeader": true,
-            "scMaxEachPostBytes": "500000-1000000",
-            "scMinPostsIntervalMs": "10-50",
-            "scMaxBufferedPosts": 45
-          },
+          "scStreamUpServerSecs": "30-60",
+          "xPaddingBytes": "80-1400",
+          "noGRPCHeader": true,
+          "scMaxEachPostBytes": "500000-1000000",
+          "scMinPostsIntervalMs": "10-50",
+          "scMaxBufferedPosts": 45,
           "xmux": {
             "maxConcurrency": "16-32",
             "maxConnections": 0,

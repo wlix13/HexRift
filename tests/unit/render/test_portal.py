@@ -257,6 +257,6 @@ class TestTlsHubDial:
             "network": "xhttp",
             "security": "tls",
             "tlsSettings": {"serverName": "h.t.ns", "alpn": ["h2", "http/1.1"], "fingerprint": "chrome"},
-            "xhttpSettings": {"host": "h.t.ns", "path": "/t/", "mode": "auto", "extra": XHTTP_EXTRA, "xmux": XMUX},
+            "xhttpSettings": {"host": "h.t.ns", "path": "/t/", "mode": "auto", **XHTTP_EXTRA, "xmux": XMUX},
             "sockopt": make_sockopt(None),
         }
