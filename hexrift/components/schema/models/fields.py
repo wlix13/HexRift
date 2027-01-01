@@ -24,7 +24,12 @@ from hexrift.constants import (
 _DNS_NAME_RE = re.compile(DNS_NAME_PATTERN)
 _BANDWIDTH_RE = re.compile(BANDWIDTH_PATTERN)
 _SHA256_HEX_RE = re.compile(r"[0-9A-Fa-f]{64}")
-_BANDWIDTH_MULTIPLIERS = {"k": 1 << 10, "m": 1 << 20, "g": 1 << 30, "t": 1 << 40}
+_BANDWIDTH_MULTIPLIERS = {
+    "k": 1_000,
+    "m": 1_000_000,
+    "g": 1_000_000_000,
+    "t": 1_000_000_000_000,
+}
 
 
 def normalize_cidr_subnet(value: str) -> str:
@@ -106,7 +111,7 @@ def validate_short_id(value: str) -> str:
 
 
 def bandwidth_bytes_per_sec(value: str) -> int:
-    """Parse an Xray bandwidth string into bytes/s the way Xray does (always bits, binary multipliers)."""
+    """Parse Xray bandwidth string into bytes/s using decimal bit multipliers."""
 
     m = _BANDWIDTH_RE.fullmatch(value)
     if m is None:
@@ -130,7 +135,7 @@ def validate_masquerade_url(value: str) -> str:
 
 def validate_bandwidth(value: str) -> str:
     if bandwidth_bytes_per_sec(value) < HYSTERIA_MIN_BANDWIDTH_BPS:
-        raise ValueError(f"bandwidth {value!r} is below Xray's 512 kbps floor")
+        raise ValueError(f"bandwidth {value!r} is below Xray's {HYSTERIA_MIN_BANDWIDTH_BPS} B/s floor")
     return value
 
 
@@ -205,7 +210,7 @@ Bandwidth = Annotated[
     StringConstraints(pattern=BANDWIDTH_PATTERN, strip_whitespace=True),
     AfterValidator(validate_bandwidth),
 ]
-"""Xray bandwidth string (`200 mbps`, `1 gbps`), at least 512 kbps."""
+"""Xray bandwidth string (`200 mbps`, `1 gbps`), at least 65536 B/s."""
 
 MasqueradeUrl = Annotated[
     str,

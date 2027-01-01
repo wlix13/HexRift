@@ -125,7 +125,7 @@ Auth is the identity UUID, so a client that rewrites the UUID's third segment se
 | `port` | `int` (1–65535) | no | `443` | UDP listen port. Only one listener per UDP port, and `wireguard` defaults to this same `443/udp` — a hub node running both must move one of them (`xdns` defaults to `53/udp` and does not clash) |
 | `obfs` | `bool` | no | `false` | Salamander obfuscation; the password is derived from the node's Reality key and shared with peers automatically |
 | `congestion` | `bbr \| brutal` | no | `bbr` | QUIC congestion control. `brutal` sends at a fixed rate and requires `up` and `down` |
-| `up` | `str` | brutal only | — | Send-rate cap of this listener, e.g. `"200 mbps"`. Xray semantics: every value is bits per second with binary multipliers — `1 mbps`, `1 mb`, `1 m` and `1 MB` all mean 1 048 576 bit/s — decimals allowed, ≥ 512 kbps |
+| `up` | `str` | brutal only | - | Send-rate cap of this listener, e.g. `"200 mbps"`. Xray semantics: every value is bits per second with decimal multipliers - `1 mbps`, `1 mb`, `1 m` and `1 MB` all mean 1 000 000 bit/s - decimals allowed, >= 65536 B/s |
 | `down` | `str` | brutal only | — | Receive-rate advertised to peers. Hub outbounds mirror the exit's values (`brutalUp` = exit `down`, `brutalDown` = exit `up`) |
 | `sni` | `str` | with `certificate` | first Reality server name | Name presented in TLS; also the CN/SAN of the derived cert |
 | `masquerade_url` | `str` (`http(s)://…`) | no | `https://{sni}/` | Reverse-proxy target for unauthenticated HTTP/3 probes |
