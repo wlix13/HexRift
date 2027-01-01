@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.13.7](https://github.com/wlix13/HexRift/compare/v0.13.6...v0.13.7) (2027-01-01)
+
+
+### Features
+
+* **cli:** expose Xray-core compatibility constants and docs ([83174b5](https://github.com/wlix13/HexRift/commit/83174b530482cd5781fbef09f438fb5fdfa8b1a4))
+* **render:** emit native Xray min version block in generated configs ([6f4cdbd](https://github.com/wlix13/HexRift/commit/6f4cdbd969b8abdbc9d7f9870c7ff6a91fcaaee0))
+
+
+### Bug Fixes
+
+* **derive:** preserve backup prefix on outbound and fallback tags ([c8295ed](https://github.com/wlix13/HexRift/commit/c8295ed920d47f9b909ade19f7836cea89c079b2))
+* **inbounds:** bind wireguard, xdns, and mixed dual-stack when ipv6 is enabled ([783f19d](https://github.com/wlix13/HexRift/commit/783f19df1a60619569547913f3cc8a69081f09bd))
+* **inbounds:** drop hardcoded ip and dead allowTransparent on mixed inbound ([8ab8680](https://github.com/wlix13/HexRift/commit/8ab86807baacdc03d0b4e19e7148022adb6ed0b0))
+* **render:** enable happyEyeballs with UseIP on direct and TCP outbounds ([2a22951](https://github.com/wlix13/HexRift/commit/2a22951c3ecc928ffb0afac49376ba38cc901b39))
+* **schema:** match Xray decimal multipliers in bandwidth validation ([2fee2e1](https://github.com/wlix13/HexRift/commit/2fee2e10fc1b505d41814f22798621010624973e))
+* **schema:** validate wireguard overlay during schema validation ([f544f85](https://github.com/wlix13/HexRift/commit/f544f85c886f27e60d2122ca38a95474ac09e338))
+* **xhttp:** flatten settings and correct xmux emitting ([d274cb1](https://github.com/wlix13/HexRift/commit/d274cb14bd6604c990941439f90a216bd42c3643))
+
+
+### Documentation
+
+* **readme:** add Xray-core compatibility and CI status badges ([7c02eb0](https://github.com/wlix13/HexRift/commit/7c02eb04cd7a8e899a2a40a6509e08d8abf20752))
+
 ## [0.13.6](https://github.com/wlix13/HexRift/compare/v0.13.5...v0.13.6) (2026-12-23)
 
 
